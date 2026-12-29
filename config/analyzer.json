@@ -1,0 +1,12 @@
+{
+  "schema": "analyzer.demo.v1",
+  "storage": "analyzer",
+  "fixture": {
+    "synthetic": true,
+    "skills": ["PCB", "SiC", "MATLAB"],
+    "projects": [
+      {"skills": ["PCB", "SiC"]},
+      {"skills": ["PCB", "Simulink"]}
+    ]
+  }
+}

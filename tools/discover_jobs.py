@@ -23,7 +23,9 @@ def write(path, obj):
     tmp.replace(path)
 
 
-def main():
+def main(argv=None, *, cache_root=None, reports=None):
+    cache_root = CACHE if cache_root is None else cache_root
+    reports = Path("reports") if reports is None else reports
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--config',default='config/search/international.json')
     group = parser.add_mutually_exclusive_group()
@@ -37,13 +39,13 @@ def main():
     parser.add_argument('--region')
     parser.add_argument('--sector')
     parser.add_argument('--days',type=int)
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if not args.output.isidentifier() or (args.live and args.as_of):
         parser.error('Use a simple output name. --as-of is offline only.')
-    OUT=Path('reports')/args.output
+    OUT=reports/args.output
     if OUT.is_symlink() or OUT.parent.is_symlink():
         parser.error('Unsafe output directory')
-    if not args.live and not (CACHE/'dis').is_dir():
+    if not args.live and not (cache_root/'dis').is_dir():
         parser.error('Missing offline archive; no network fallback')
     cfg=json.loads(Path(args.config).read_text())
     if args.days is not None:
@@ -66,7 +68,7 @@ def main():
         return
     cache={}
     if not args.live:
-        for path in (CACHE/'detaildata').glob('*'):
+        for path in (cache_root/'detaildata').glob('*'):
             with path.open() as f:
                 cache[f.readline().strip()]=path
     clients, candidates, rejected, coverage = {}, [], [], []
@@ -85,7 +87,7 @@ def main():
                    pages=0,records=0,errors=[],countries_found=[])
         coverage.append(audit)
         try:
-            raw=web.get(url) if args.live else (CACHE/'dis'/name).read_text()
+            raw=web.get(url) if args.live else (cache_root/'dis'/name).read_text()
             targets=links(raw,url,cfg['link_pattern'],cfg.get('limit',30))
             audit['links']=len(targets)
         except Exception as e:

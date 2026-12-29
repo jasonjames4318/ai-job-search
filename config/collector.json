@@ -1,0 +1,11 @@
+{
+  "schema": "collector.demo.v1",
+  "storage": "collector",
+  "as_of": "2026-03-30",
+  "fixture": {
+    "title": "Junior Power Electronics Engineer",
+    "employer": "Synthetic Workshop",
+    "posted": "2026-03-20",
+    "description": "Design and test SiC gate drivers for industrial power converters. Validate power electronics hardware and PCB layouts using simulated laboratory fixtures. This is a synthetic demonstration."
+  }
+}
