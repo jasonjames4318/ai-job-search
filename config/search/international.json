@@ -1,0 +1,589 @@
+{
+  "profile": "synthetic",
+  "target": 100,
+  "days": 30,
+  "max_years": 3,
+  "groups": [
+    {
+      "priority": 1,
+      "countries": [
+        "IT"
+      ],
+      "frequency_days": 1
+    },
+    {
+      "priority": 2,
+      "countries": [
+        "CH",
+        "NL",
+        "DE",
+        "AT"
+      ],
+      "frequency_days": 2
+    },
+    {
+      "priority": 3,
+      "countries": [
+        "AU",
+        "DK",
+        "SE",
+        "NO"
+      ],
+      "frequency_days": 3
+    },
+    {
+      "priority": 4,
+      "countries": [
+        "BE",
+        "IE",
+        "FI",
+        "GB",
+        "FR"
+      ],
+      "frequency_days": 7
+    }
+  ],
+  "preferred": "Milan|Milano|Lombard|Monza|Agrate|Bergamo|Brescia|Como|Varese|Pavia|Lecco|Cinisello",
+  "titles": [
+    "Power Electronics Engineer",
+    "Power Electronics Hardware Engineer",
+    "Power Converter Design Engineer",
+    "R&D Power Electronics Engineer",
+    "Gate Driver Design Engineer",
+    "Power Electronics Hardware Design Engineer"
+  ],
+  "skills": [
+    "IGBT",
+    "SiC",
+    "GaN",
+    "MOSFET",
+    "MATLAB",
+    "Simulink",
+    "PLECS",
+    "PCB",
+    "power electronics",
+    "power converters",
+    "gate driver",
+    "analog electronics",
+    "hardware testing",
+    "Leistungselektronik",
+    "Gate-Treiber",
+    "DC/DC",
+    "inverter",
+    "HVDC",
+    "vermogenselektronica",
+    "kraftelektronik",
+    "tehoelektroniikka",
+    "électronique de puissance",
+    "elettronica di potenza"
+  ],
+  "sectors": {
+    "industrial": "industrial|industrie",
+    "high-power": "high.power|hvdc|medium.voltage",
+    "gate-drivers": "gate.driver|gate.treiber",
+    "wide-bandgap": "\\bSiC\\b|\\bGaN\\b",
+    "semiconductors": "semiconductor|igbt|mosfet",
+    "data-centres": "data.cent|server power",
+    "renewables": "solar|renewable|wind turbine",
+    "drives": "drives|antriebe",
+    "marine": "marine|maritime",
+    "hardware-rd": "r&d|hardware design|hardware.entwick"
+  },
+  "link_pattern": "power.elec|leistungselek|converter|inverter|puissance|potenza|kraftelektr|gate.driver|hardware.engineer|hardware.entwick|hardwareentwick|progettista.elettronico|tehoelektroniikka|/jobs/\\d+$|/i/\\d+$|/detail/[0-9a-f-]{36}|elektronikkutvikler|electronics.engineer|elektronikentwick|power.conversion|traction.power|dc.dc|dcdc|power.supply|elektroniikkasuunnittelija",
+  "sources": {
+    "hit0": {
+      "url": "https://careers.hitachi.com/sitemap-07cbf468-en.xml",
+      "countries": [
+        "IT",
+        "CH",
+        "DE",
+        "SE",
+        "FI",
+        "GB",
+        "FR",
+        "AU",
+        "NL",
+        "NO",
+        "DK",
+        "BE",
+        "IE",
+        "AT"
+      ],
+      "kind": "employer",
+      "employer_names": [
+        "Hitachi Global"
+      ]
+    },
+    "Danfoss": {
+      "url": "https://jobs.danfoss.com/sitemap.xml",
+      "countries": [
+        "DK",
+        "DE",
+        "FI",
+        "IT",
+        "AT",
+        "NL",
+        "GB",
+        "SE",
+        "NO"
+      ],
+      "kind": "employer"
+    },
+    "AVL": {
+      "url": "https://jobs.avl.com/sitemap.xml",
+      "countries": [
+        "AT",
+        "IT",
+        "DE",
+        "FR",
+        "GB",
+        "SE"
+      ],
+      "kind": "employer"
+    },
+    "Schaeffler": {
+      "url": "https://jobs.schaeffler.com/sitemap.xml",
+      "countries": [
+        "DE",
+        "IT",
+        "AT",
+        "FR"
+      ],
+      "kind": "employer"
+    },
+    "ZF": {
+      "url": "https://jobs.zf.com/sitemap.xml",
+      "countries": [
+        "DE",
+        "IT",
+        "AT",
+        "GB",
+        "FR",
+        "NL"
+      ],
+      "kind": "employer"
+    },
+    "Volvo": {
+      "url": "https://jobs.volvogroup.com/sitemap.xml",
+      "countries": [
+        "SE",
+        "FR",
+        "DE",
+        "BE",
+        "GB",
+        "AU"
+      ],
+      "kind": "employer"
+    },
+    "BHP": {
+      "url": "https://careers.bhp.com/sitemap.xml",
+      "countries": [
+        "AU"
+      ],
+      "kind": "employer"
+    },
+    "Bonfiglioli": {
+      "url": "https://careers.bonfiglioli.com/sitemap.xml",
+      "countries": [
+        "IT",
+        "DE"
+      ],
+      "kind": "employer"
+    },
+    "MAHLE": {
+      "url": "https://careers.mahle.com/sitemap.xml",
+      "countries": [
+        "IT",
+        "DE",
+        "GB",
+        "FR"
+      ],
+      "kind": "employer"
+    },
+    "HENSOLDT": {
+      "url": "https://jobs.hensoldt.net/sitemap.xml",
+      "countries": [
+        "DE",
+        "FR",
+        "GB"
+      ],
+      "kind": "employer",
+      "employer_names": [
+        "HENSOLDT"
+      ]
+    },
+    "IT5": {
+      "url": "https://www.experis.it/sitemap.xml",
+      "countries": [
+        "IT"
+      ],
+      "kind": "board"
+    },
+    "CH7": {
+      "url": "https://careers.cern/jobs/",
+      "countries": [
+        "CH"
+      ],
+      "kind": "employer"
+    },
+    "FI3": {
+      "url": "https://careers.kempower.com/jobs",
+      "countries": [
+        "FI"
+      ],
+      "kind": "employer"
+    },
+    "NO1": {
+      "url": "https://www.kongsberg.com/careers/vacancies/",
+      "countries": [
+        "NO"
+      ],
+      "kind": "employer"
+    },
+    "GB2": {
+      "url": "https://www.gradcracker.com/sitemap.xml",
+      "countries": [
+        "GB"
+      ],
+      "kind": "board"
+    },
+    "IE2": {
+      "url": "https://www.reperiohumancapital.com/sitemap.xml",
+      "countries": [
+        "IE"
+      ],
+      "kind": "board"
+    },
+    "Collins": {
+      "url": "https://www.collinsmcnicholas.ie/job/sitemap.xml",
+      "countries": [
+        "IE"
+      ],
+      "kind": "board"
+    },
+    "Jobly": {
+      "url": "https://www.jobly.fi/sitemap.xml?page=1",
+      "countries": [
+        "FI"
+      ],
+      "kind": "board"
+    },
+    "AlstomFeed": {
+      "url": "https://jobsearch.alstom.com/search/?q=power+electronics",
+      "countries": [
+        "IT",
+        "DE",
+        "GB",
+        "FR",
+        "SE",
+        "AU",
+        "AT",
+        "CH",
+        "BE",
+        "NL"
+      ],
+      "kind": "employer",
+      "employer_names": [
+        "Alstom"
+      ]
+    },
+    "ATjobs": {
+      "url": "https://www.karriere.at/jobs/leistungselektronik",
+      "countries": [
+        "AT"
+      ],
+      "kind": "board"
+    },
+    "ATjob3": {
+      "url": "https://www.jobs.at/j/leistungselektronik",
+      "countries": [
+        "AT"
+      ],
+      "kind": "board"
+    },
+    "IEjobs": {
+      "url": "https://www.jobs.ie/jobs/power-electronics",
+      "countries": [
+        "IE"
+      ],
+      "kind": "board"
+    },
+    "IEjob2": {
+      "url": "https://www.irishjobs.ie/jobs/power-electronics",
+      "countries": [
+        "IE"
+      ],
+      "kind": "board"
+    },
+    "FRjob2": {
+      "url": "https://www.safran-group.com/sitemap.xml?page=1",
+      "countries": [
+        "FR"
+      ],
+      "kind": "employer"
+    },
+    "Jobly2": {
+      "url": "https://www.jobly.fi/sitemap.xml?page=2",
+      "countries": [
+        "FI"
+      ],
+      "kind": "board"
+    },
+    "RandJobs": {
+      "url": "https://www.randstad.it/sitemaps/jobs/it/sitemap-jobdetails.xml",
+      "countries": [
+        "IT"
+      ],
+      "kind": "board"
+    },
+    "CHboard": {
+      "url": "https://www.jobs.ch/en/vacancies/?term=power%20electronics",
+      "countries": [
+        "CH"
+      ],
+      "kind": "board"
+    },
+    "GBboard": {
+      "url": "https://www.reed.co.uk/jobs/power-electronics-jobs",
+      "countries": [
+        "GB"
+      ],
+      "kind": "board"
+    },
+    "GBboard2": {
+      "url": "https://www.totaljobs.com/jobs/power-electronics",
+      "countries": [
+        "GB"
+      ],
+      "kind": "board"
+    },
+    "AUboard": {
+      "url": "https://www.careerone.com.au/power-electronics-jobs",
+      "countries": [
+        "AU"
+      ],
+      "kind": "board"
+    },
+    "AUboard7": {
+      "url": "https://www.randstad.com.au/jobs/q-power-electronics/",
+      "countries": [
+        "AU"
+      ],
+      "kind": "board"
+    },
+    "FRboard5": {
+      "url": "https://www.safran-group.com/sitemap.xml?page=2",
+      "countries": [
+        "FR"
+      ],
+      "kind": "employer"
+    },
+    "Alpitronic": {
+      "url": "https://www.alpitronic.it/en/careers/",
+      "countries": [
+        "IT",
+        "DE",
+        "AT"
+      ],
+      "kind": "employer"
+    },
+    "SEAPI": {
+      "url": "https://jobsearch.api.jobtechdev.se/search?q=kraftelektronik&limit=100",
+      "countries": [
+        "SE"
+      ],
+      "kind": "board"
+    },
+    "AlpiTest": {
+      "url": "https://alpitronic.onboard.org/en/jobs/oedEAkm2",
+      "countries": [
+        "DE"
+      ],
+      "kind": "employer"
+    },
+    "ATenglish": {
+      "url": "https://www.karriere.at/jobs/power-electronics",
+      "countries": [
+        "AT"
+      ],
+      "kind": "board"
+    },
+    "SEboard": {
+      "url": "https://jobsearch.api.jobtechdev.se/search?q=power%20electronics&limit=100",
+      "countries": [
+        "SE"
+      ],
+      "kind": "board"
+    },
+    "RandJobs2": {
+      "url": "https://www.randstad.it/sitemaps/jobs/it/sitemap-jobdetails-2.xml",
+      "countries": [
+        "IT"
+      ],
+      "kind": "board"
+    },
+    "CHmore": {
+      "url": "https://www.jobs.ch/en/vacancies/?term=leistungselektronik",
+      "countries": [
+        "CH"
+      ],
+      "kind": "board"
+    },
+    "FRA": {
+      "url": "https://www.safran-group.com/sitemap.xml?page=3",
+      "countries": [
+        "FR"
+      ],
+      "kind": "employer"
+    },
+    "UKjunior": {
+      "url": "https://www.reed.co.uk/jobs/junior-power-electronics-engineer-jobs",
+      "countries": [
+        "GB"
+      ],
+      "kind": "board"
+    },
+    "NOnew": {
+      "url": "https://careers.wartsila.com/search/?q=power+electronics",
+      "countries": [
+        "NO",
+        "FI",
+        "NL",
+        "IT",
+        "DK"
+      ],
+      "kind": "employer"
+    },
+    "UKmore": {
+      "url": "https://www.totaljobs.com/jobs/junior-power-electronics-engineer",
+      "countries": [
+        "GB"
+      ],
+      "kind": "board"
+    },
+    "FRmore": {
+      "url": "https://www.safran-group.com/sitemap.xml?page=4",
+      "countries": [
+        "FR"
+      ],
+      "kind": "employer"
+    },
+    "NLteam": {
+      "url": "https://careers.prodrive-technologies.com/sitemap.xml",
+      "countries": [
+        "NL"
+      ],
+      "kind": "employer"
+    },
+    "DKD": {
+      "url": "https://jobs.danfoss.com/search/?q=power+electronics&locationsearch=Denmark",
+      "countries": [
+        "DK"
+      ],
+      "kind": "employer"
+    },
+    "DKG": {
+      "url": "https://jobs.grundfos.com/search/?q=power+electronics",
+      "countries": [
+        "DK"
+      ],
+      "kind": "employer"
+    },
+    "DKV": {
+      "url": "https://careers.vestas.com/search/?q=converter",
+      "countries": [
+        "DK"
+      ],
+      "kind": "employer"
+    },
+    "FRs": {
+      "url": "https://www.safran-group.com/sitemap.xml?page=5",
+      "countries": [
+        "FR"
+      ],
+      "kind": "employer"
+    },
+    "NOse": {
+      "url": "https://www.kongsberg.com/careers/vacancies/elektronikkutviklere/",
+      "countries": [
+        "NO"
+      ],
+      "kind": "employer"
+    },
+    "BEl": {
+      "url": "https://jobs.dana.com/search/?q=inverter&locationsearch=Belgium",
+      "countries": [
+        "BE"
+      ],
+      "kind": "employer"
+    },
+    "BEa": {
+      "url": "https://jobsearch.alstom.com/search/?q=power+electronics&locationsearch=Belgium",
+      "countries": [
+        "BE"
+      ],
+      "kind": "employer"
+    },
+    "FRa": {
+      "url": "https://careers.capgemini.com/search/?q=electronique+de+puissance&locationsearch=France",
+      "countries": [
+        "FR"
+      ],
+      "kind": "employer"
+    },
+    "ITa": {
+      "url": "https://careers.capgemini.com/search/?q=hardware&locationsearch=Milano",
+      "countries": [
+        "IT"
+      ],
+      "kind": "employer"
+    },
+    "NOf": {
+      "url": "https://www.kongsberg.com/careers/vacancies/systemingenior---elektronikk/",
+      "countries": [
+        "NO"
+      ],
+      "kind": "employer"
+    },
+    "BEvie": {
+      "url": "https://jobsearch.alstom.com/job/Charleroi-VIE-Traction-Power-Design-Engineer-%28mf%29/1286721101/",
+      "countries": [
+        "BE"
+      ],
+      "kind": "employer",
+      "employer_names": [
+        "Alstom"
+      ]
+    },
+    "MilanJobs": {
+      "url": "https://www.randstad.it/offerte-lavoro/q-elettronica-di-potenza/re-lombardia/ci-milano/",
+      "countries": [
+        "IT"
+      ],
+      "kind": "board"
+    },
+    "FroniusAT": {
+      "url": "https://fronius.wd3.myworkdayjobs.com/Job_Board/job/Thalheim-bei-Wels/Elektronikentwickler-in-Solar---Energy--m-w-d-_REQ-10009922",
+      "countries": [
+        "AT"
+      ],
+      "kind": "employer",
+      "employer_names": [
+        "Fronius International GmbH"
+      ]
+    }
+  },
+  "domain": "power electronic|power conversion|power converter|gate.driver|leistungselektronik|vermogenselektronica|kraftelektronik|tehoelektroniikka|électronique de puissance|elettronica di potenza|DC/DC|inverter|MOSFET|IGBT",
+  "evidence": {
+    "experience": "junior|early career|career[?]|academic exposure|years|Berufserfahrung|ervaring|esperienza|expérience|erfarenhet",
+    "language": "English|Deutsch|Englisch|inglese|français|Nederlands|Swedish|German language|Italian language",
+    "visa": "\\bvisa\\b|sponsorship|sponsor a",
+    "authorization": "right to work|work permit|work authori|Arbeitserlaubnis|permesso di lavoro",
+    "nationality": "citizenship|nationality|nationals only|Staatsbürgerschaft|citoyenneté",
+    "clearance": "security clearance|Sicherheitsüberprüfung",
+    "relocation": "relocat|trasferimento|Umzug",
+    "compensation": "[€£$]\\s?\\d|(?:CHF|EUR|GBP|AUD)\\s*\\d|\\d\\s*€",
+    "technical": "power electronic|power conversion|power converter|gate.driver|leistungselektronik|vermogenselektronica|kraftelektronik|tehoelektroniikka|électronique de puissance|elettronica di potenza|DC/DC|inverter|MOSFET|IGBT"
+  },
+  "role_pattern": "engineer|entwickl|elettronic|elektroni|ingénieur|ingenieur|scientist|designer|hardware|testare|collaudatore"
+}
