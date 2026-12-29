@@ -1,0 +1,61 @@
+[Unit]
+Description=Career validator offline synthetic check
+AssertSecurity=apparmor
+AssertPathIsDirectory=/opt/career-app/validator/.job-private/components/validator
+AssertPathExists=/opt/career-app/validator/demo.py
+RefuseManualStart=yes
+
+[Service]
+Type=oneshot
+User=career-validator
+Group=career-validator
+UMask=0077
+WorkingDirectory=/opt/career-app/validator
+ExecStart=/usr/bin/python3 -I -S -B /opt/career-app/validator/demo.py validator
+AppArmorProfile=career-validator
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+PrivateDevices=yes
+PrivateNetwork=yes
+PrivateIPC=yes
+PrivateMounts=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@mount @privileged @network-io @debug @reboot @swap @raw-io
+RestrictAddressFamilies=none
+IPAddressDeny=any
+BindReadOnlyPaths=/opt/career-app/validator
+ReadOnlyPaths=/usr /etc/career-app
+InaccessiblePaths=/var/lib /mnt /media /srv /tmp /var/tmp /run /dev/shm
+TemporaryFileSystem=/opt/career-app/validator/.job-private/components/validator:rw,nodev,nosuid,noexec,size=32M,mode=0700,uid=862,gid=862
+Environment=TMPDIR=/opt/career-app/validator/.job-private/components/validator
+StandardInput=null
+StandardOutput=null
+StandardError=null
+LimitCORE=0
+LimitFSIZE=8388608
+TasksMax=8
+CPUQuota=100%
+MemoryMax=256M
+MemorySwapMax=0
+TimeoutStartSec=30s
+TimeoutStopSec=1s
+TimeoutStartFailureMode=kill
+KillMode=control-group
+Restart=no

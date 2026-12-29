@@ -1,0 +1,61 @@
+[Unit]
+Description=Career collector offline synthetic check
+AssertSecurity=apparmor
+AssertPathIsDirectory=/opt/career-app/collector/.job-private/components/collector
+AssertPathExists=/opt/career-app/collector/demo.py
+RefuseManualStart=yes
+
+[Service]
+Type=oneshot
+User=career-collector
+Group=career-collector
+UMask=0077
+WorkingDirectory=/opt/career-app/collector
+ExecStart=/usr/bin/python3 -I -S -B /opt/career-app/collector/demo.py collector
+AppArmorProfile=career-collector
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+PrivateDevices=yes
+PrivateNetwork=yes
+PrivateIPC=yes
+PrivateMounts=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@mount @privileged @network-io @debug @reboot @swap @raw-io
+RestrictAddressFamilies=none
+IPAddressDeny=any
+BindReadOnlyPaths=/opt/career-app/collector
+ReadOnlyPaths=/usr /etc/career-app
+InaccessiblePaths=/var/lib /mnt /media /srv /tmp /var/tmp /run /dev/shm
+TemporaryFileSystem=/opt/career-app/collector/.job-private/components/collector:rw,nodev,nosuid,noexec,size=32M,mode=0700,uid=860,gid=860
+Environment=TMPDIR=/opt/career-app/collector/.job-private/components/collector
+StandardInput=null
+StandardOutput=null
+StandardError=null
+LimitCORE=0
+LimitFSIZE=8388608
+TasksMax=8
+CPUQuota=100%
+MemoryMax=256M
+MemorySwapMax=0
+TimeoutStartSec=30s
+TimeoutStopSec=1s
+TimeoutStartFailureMode=kill
+KillMode=control-group
+Restart=no

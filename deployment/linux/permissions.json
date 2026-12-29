@@ -1,0 +1,16 @@
+{
+  "schema": "linux.synthetic.v1",
+  "active": false,
+  "directories": [
+    ["/opt/career-app", "root:root", "0755", "ro"],
+    ["/etc/career-app", "root:root", "0755", "ro"],
+    ["/usr", "root:root", "0755", "ro"],
+    ["/var/lib/career-collector", "career-collector:career-collector", "0700", "reserved"],
+    ["/var/lib/career-public", "career-importer:career-importer", "0700", "reserved"],
+    ["/var/lib/career-private", "career-analyzer:career-analyzer", "0700", "reserved"],
+    ["/mnt/career-transfer", "root:career-importer", "0550", "ro,nodev,nosuid,noexec"]
+  ],
+  "files": {"code": "0644", "securityPolicy": "0600", "data": "0600", "media": "0440"},
+  "quarantine": "importer-only rows in public SQLite store",
+  "runtimeStorage": "private-tmpfs-only"
+}

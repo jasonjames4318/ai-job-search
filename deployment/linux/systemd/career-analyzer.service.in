@@ -1,0 +1,61 @@
+[Unit]
+Description=Career analyzer offline synthetic check
+AssertSecurity=apparmor
+AssertPathIsDirectory=/opt/career-app/analyzer/.job-private/components/analyzer
+AssertPathExists=/opt/career-app/analyzer/demo.py
+RefuseManualStart=yes
+
+[Service]
+Type=oneshot
+User=career-analyzer
+Group=career-analyzer
+UMask=0077
+WorkingDirectory=/opt/career-app/analyzer
+ExecStart=/usr/bin/python3 -I -S -B /opt/career-app/analyzer/demo.py analyzer
+AppArmorProfile=career-analyzer
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+ProtectProc=invisible
+ProcSubset=pid
+PrivateDevices=yes
+PrivateNetwork=yes
+PrivateIPC=yes
+PrivateMounts=yes
+RestrictNamespaces=yes
+RestrictSUIDSGID=yes
+RestrictRealtime=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@mount @privileged @network-io @debug @reboot @swap @raw-io
+RestrictAddressFamilies=none
+IPAddressDeny=any
+BindReadOnlyPaths=/opt/career-app/analyzer
+ReadOnlyPaths=/usr /etc/career-app
+InaccessiblePaths=/var/lib /mnt /media /srv /tmp /var/tmp /run /dev/shm
+TemporaryFileSystem=/opt/career-app/analyzer/.job-private/components/analyzer:rw,nodev,nosuid,noexec,size=32M,mode=0700,uid=861,gid=861
+Environment=TMPDIR=/opt/career-app/analyzer/.job-private/components/analyzer
+StandardInput=null
+StandardOutput=null
+StandardError=null
+LimitCORE=0
+LimitFSIZE=8388608
+TasksMax=8
+CPUQuota=100%
+MemoryMax=256M
+MemorySwapMax=0
+TimeoutStartSec=30s
+TimeoutStopSec=1s
+TimeoutStartFailureMode=kill
+KillMode=control-group
+Restart=no
