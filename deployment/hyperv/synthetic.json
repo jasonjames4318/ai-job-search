@@ -1,0 +1,23 @@
+{
+  "host": {
+    "mode": "synthetic",
+    "windows11Candidate": true,
+    "cpuFeaturesReported": true,
+    "dep": true,
+    "hyperV": true,
+    "secureBoot": true,
+    "tpmReady": true,
+    "encrypted": true,
+    "approvedImages": true,
+    "isolatedStorage": true,
+    "integrationRestrictions": true,
+    "ownershipChecked": true,
+    "externalBrokerVerified": false,
+    "usableMiB": 32768,
+    "freeMiB": 21504,
+    "startupOverheadMiB": 1024,
+    "diskFreeGiB": 300,
+    "logicalProcessors": 8,
+    "reservedNameCollisions": 0
+  }
+}
