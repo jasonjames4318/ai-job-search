@@ -1,0 +1,11 @@
+# Project defaults for trusted Codex workspaces. Cloud administrators must
+# enforce isolation separately. Do not mount credentials in the runner.
+approval_policy = "on-request"
+sandbox_mode = "workspace-write"
+web_search = "disabled"
+
+[sandbox_workspace_write]
+network_access = false
+
+[shell_environment_policy]
+inherit = "core"

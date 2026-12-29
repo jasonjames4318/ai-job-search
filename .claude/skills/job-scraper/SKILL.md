@@ -65,9 +65,9 @@ If this fails (bun not installed), skip to **1c (WebSearch fallback)** for all p
 
 #### 1b. Run CLI tools (primary — run these in parallel where possible)
 
-Discover all installed portal CLI skills by reading every `SKILL.md` found under `.agents/skills/*/SKILL.md`. Each file documents that portal's exact CLI flags and usage examples. **Use each portal's own documented interface — do not guess flags.** This approach automatically includes any new portals added via `/add-portal` without requiring changes to this file.
+Run `python3 tools/list_portals.py` from the repository root. Read only the returned candidates' `.agents/skills/<name>/SKILL.md` files. If shell access is unavailable, use Glob and Read to require SKILL.md, cli/package.json and cli/src/cli.ts together in the same lowercase kebab-case `*-search` directory as required by /add-portal, excluding symlinks. Ignore workflow skills and candidates without a documented portal search interface. Apply this filter to health checks too. Each file documents that portal's exact CLI flags and usage examples. **Use each portal's own documented interface — do not guess flags.** This approach automatically includes any new portals added via `/add-portal` without requiring changes to this file.
 
-**No portal installed.** If no `.agents/skills/*/SKILL.md` exists (or the directory itself is missing), that is not an error: skip the rest of 1b, run every query through **1c** for the whole run, and print the `no portals installed:` line in Step 5.
+**No portal installed.** If no qualifying portal exists (or the directory itself is missing), that is not an error: skip the rest of 1b, run every query through **1c** for the whole run, and print the `no portals installed:` line in Step 5.
 
 **Honor the `enabled` toggle.** A portal is enabled unless its `SKILL.md` frontmatter sets `enabled: false` (a missing key means enabled — the default). Skip each disabled portal and record it for the Step 5 summary. A fork can thus keep a portal installed but sit out a run without deleting its directory.
 
@@ -87,7 +87,7 @@ If a CLI tool exits with a non-zero code, log the error message and continue —
 
 Use `WebSearch` for:
 - Every query, when no portal is installed (Step 1b found none)
-- Portals listed in `search-queries.md` that do **not** have a corresponding directory under `.agents/skills/`
+- Portals listed in `search-queries.md` that do **not** have a qualifying portal from Step 1b
 - Any portal whose CLI fails at runtime
 - When bun is unavailable (Step 1a failed)
 

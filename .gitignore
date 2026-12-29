@@ -120,3 +120,12 @@ company_research/*.json
 
 # Brainstorm mockups (superpowers visual companion) - never ship
 .superpowers/
+
+# Ephemeral Codex inputs, exports and scratch data
+/.job-private/
+/profile/
+/.codex/auth.json
+/.codex/*.jsonl
+/.codex/sessions/
+/.codex/log/
+/.codex/*.sqlite*
