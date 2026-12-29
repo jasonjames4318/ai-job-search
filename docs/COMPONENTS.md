@@ -88,3 +88,12 @@ outputs. These are application tests. They cannot certify OS isolation.
 The [Phase 2 CLI](../DISCOVERY.md) retains its defaults. Its Python main
 function now optionally accepts explicit arguments, cache_root and reports
 for isolated replay. Phase 3B never opens the legacy replay archive.
+
+## Phase 3C synthetic extension
+
+The [offline transfer harness](TRANSFER.md) adds separate optional modules.
+The original commands remain independent and require no cryptography.
+For the minimal Phase 3B demos include only package initializers, each
+role's __main__.py and analyzer/analysis.py alongside the common runtime,
+configuration and discovery dependencies listed above. Exclude transfer
+and issuer modules from these demo packages. Production transfer stays disabled.
