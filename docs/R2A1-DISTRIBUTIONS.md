@@ -14,7 +14,7 @@ under apps/transfer. Counts include the license.
 
 | Role | Files | Additional contents |
 |---|---:|---|
-| collector | 22 | Collector demo and export, two configs, tools package marker, offline discovery and pure helpers |
+| collector | 24 | Collector demo and export, two configs, tools package marker, offline discovery and pure helpers |
 | analyzer | 8 | Analyzer demo, analysis and synthetic config |
 | validator | 8 | Gateway package and normalize |
 | issuer | 8 | Issuer package and seal |
@@ -130,3 +130,90 @@ denies observed socket and process launch events inside them. It compares
 synthetic reports, checks pure-helper behavior and verifies signed transfer,
 tamper rejection and replay rejection. Temporary exchanges share one OS
 identity. Tests do not establish immutable custody, OS or VM isolation.
+
+## R2b synthetic discovery
+
+Use the Collector build, permissions and external network denial above.
+From a development checkout generate one fixture with
+`python3 -B -m tests.synthetic_pages 100 > pages.jsonl` (or 1000).
+Place only the data file in the provisioned Collector slot. Use separate
+empty slots for independent demonstrations. Run under the same supervisor:
+
+    /opt/python/bin/python3 -I -S -B /opt/roles/collector/launch.py --offline --discover --as-of 2026-03-30
+
+Optional slot file `preferences.json` can narrow the existing engineering
+screen. Omit it for all 14 countries. Example:
+
+    {"countries":["IT","DE"],"priorities":{"DE":2},"titles":["Power Electronics"],"keywords":["IGBT","SiC"],"sectors":["industrial"],"days":30,"max_years":3,"employers":["Synthetic Workshop"],"sources":["employer","greenhouse","lever"]}
+
+Lists match any entry within each filter. Titles use substrings. See
+`config/search/international.json` for sector keys and country defaults.
+Priority 1–4 affects ordering. Freshness covers 1–30 days including the
+replay date and experience ceilings range from 0 to 3 years. Missing
+dates stay unverified. Evidence snippets require human review.
+
+Each UTF-8 JSON line represents one synthetic detail page (see
+`tests/synthetic_pages.py`). Supply employer JobPosting JSON-LD HTML with
+a listing URL and optional application URL, or a Greenhouse or Lever
+posting with explicit employer and country. Use only synthetic .invalid
+links. No URLs are followed. Limits are 1,000 pages, 32 KiB per line
+and 8 MiB per file. Use one writer and advance dates chronologically.
+
+Inspect `runs/YYYY-MM-DD/` for jobs, events, summary and incremental state
+(JSON). Repeat dates require identical results. Identity combines employer,
+country, host and requisition or canonical listing URL. Cross-host matches
+need review. State tracks observed versions and explicit deadlines.
+Absence alone never proves expiry. Preserve earlier snapshots for history.
+Treat all output as untrusted text, never executable HTML.
+
+Optional records.json contains only eligible new or changed Demo records
+for the existing unsigned input contract. Replay midnight UTC represents
+synthetic retrieval. Off-host applications, ambiguous IDs and unverified
+evidence stay local. Keep signing, validation and SQLite import separate.
+No production authorization, network enablement or change to F2/F3
+assumptions, F6 or other deployment gates follows from these demonstrations.
+
+### Application destination conflicts
+
+Compare exact decoded URL strings within the vacancy identity above. Never
+strip query parameters, decode escapes or collapse paths. Missing links
+supply no evidence. At least one currently accepted observation must supply
+the sole known destination. Different destinations, even from filtered
+observations or earlier runs, persist as a conflict. The job then has
+`application_conflict=true`, a null application and unverified status.
+No new transfer is emitted for it. Inspect `destinations`, dated provenance
+and excluded events for the URLs, sources and input hashes. Exact comparison
+can flag benign link changes. No automatic resolution or cross-host matching
+is attempted.
+
+Keep the complete run history. Legacy state without destination evidence
+fails closed. Preserve the old slot and replay original inputs in date order
+in a separate protected slot before relying on new results. If inputs are
+missing, leave affected history pending review. Older exports and already
+imported records remain unchanged. A later conflict cannot revoke signatures
+or recall imports. Withhold earlier batches and independently review affected
+records before reuse. Local history still requires external integrity protection.
+
+### Retained history checks
+
+Keep the Collector slot's history.jsonl together with every dated run,
+including unsigned records.json when produced. Each line records a run
+date and SHA-256 checksums of the complete snapshot. Before processing,
+discovery checks the entire sequence and compares cumulative destinations
+from job provenance and events against each snapshot's state, conflict
+flags and selected applications. Empty evidence is valid only when no URL
+was ever observed. Inconsistency stops the whole run before new export.
+Older runs without receipts require the controlled replay described above.
+
+Use a single writer. A crash between receipt replacement and snapshot
+publication can leave the slot blocked. Preserve it for review and restore
+a complete independently verified backup. Never discard a conflicting
+snapshot, regenerate receipts to clear errors or restart with an empty slot
+to resolve a discrepancy. The 8 MiB per-file limit includes the receipt file.
+Checking history costs time proportional to retained snapshot data.
+
+These are local consistency checks. Checksums do not authenticate the writer.
+Coordinated edits, deletion of all evidence or rollback of the history and
+snapshots together can look like valid history or a fresh slot. Production
+requires independently protected storage, a trusted record of the latest
+accepted state and controlled recovery with rollback detection.

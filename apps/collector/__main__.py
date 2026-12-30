@@ -49,4 +49,9 @@ def demo(config, scratch):
 
 
 if __name__ == "__main__":
-    run("collector", "--offline", demo)
+    import sys
+    if "--discover" in sys.argv[1:]:
+        from .discovery import main
+        main()
+    else:
+        run("collector", "--offline", demo)

@@ -78,7 +78,7 @@ class Distributions(unittest.TestCase):
         return proc.stdout
 
     def test_inventory_and_imports(self):
-        for role, size in dict(collector=22, analyzer=8, validator=8, issuer=8, importer=10).items():
+        for role, size in dict(collector=24, analyzer=8, validator=8, issuer=8, importer=10).items():
             root = self.package(role)
             names = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
             self.assertEqual(names, set(dist.ROLES[role]))
@@ -216,6 +216,9 @@ row = dict(req='77',company='Synthetic Workshop',country='IT',location='Milano',
            title='Power Electronics Engineer',listing='https://careers.example.invalid/jobs/77')
 sys.stdout.buffer.write(batch([project(row,source='Demo',retrieved=stamp,description='PCB testing')]))
 """)
+        self.handoff(raw, 1)
+
+    def handoff(self, raw, expected):
         validator = self.package("validator")
         (self.base/"validator-data/input").write_bytes(raw)
         checked = self.child(validator, """
@@ -251,7 +254,7 @@ print(import_demo(root.parent/'media', pinned_key=Path('pin').read_bytes())['acc
         self.child(importer, code, 1)
         self.assertFalse((importer/".job-private/components/analyzer/public-demo").exists())
         (media/"records.json").write_bytes(raw)
-        self.assertEqual(self.child(importer, code), b"1\n")
+        self.assertEqual(self.child(importer, code), f"{expected}\n".encode())
         self.child(importer, code, 1)
 
     def launch(self, root, env=None, flags=("-I", "-S", "-B"), prefix=None):

@@ -10,6 +10,7 @@ COMMON = ("launch.py", "LICENSE", "apps/__init__.py", "apps/runtime.py")
 CONTRACT = ("apps/transfer/__init__.py", "apps/transfer/contracts.py")
 ROLES = {
     "collector": COMMON + CONTRACT + (
+        "apps/collector/adapters.py", "apps/collector/discovery.py",
         "apps/collector/__init__.py", "apps/collector/__main__.py", "apps/collector/export.py",
         "config/collector.json", "config/search/international.json",
         "tools/__init__.py", "tools/discover_jobs.py", "tools/discovery/__init__.py",
