@@ -32,7 +32,11 @@ change settings to make a preflight check pass.
   capacity and peak boot, validation and backup use. Reject configurations
   requiring host paging to meet the isolation budget.
 
-## Sizing estimates
+## Historical sizing ceilings
+
+Use the [R1.4 sequential plan](R1-4-DECISION.md) for new trials. The table
+and combinations below document prior planner limits for compatibility.
+They grant no permission to overlap stages or increase the trial budgets.
 
 All amounts are GiB of usable physical RAM. The Windows budget includes
 host workloads, hypervisor overhead, host transfer services and startup
@@ -46,7 +50,7 @@ planning limits, not measurements or guarantees.
 | 24 | 10 | 3 | 8 | 2 | 2 | 10 | 20 | 4 |
 | 16 | 8 | 2 | 5 | 2 | 2 | 5 | 13 | 3 |
 
-Only the following simultaneous guest sets or subsets are permitted.
+Earlier planners allowed the following guest sets or subsets.
 Finish and seal the export before shutting down its source. At each
 transition stop outgoing guests and confirm memory release before starting
 incoming guests. Never count suspended guests as released.
@@ -70,7 +74,7 @@ RAM falls short, select a smaller verified profile or stop. Lower-memory
 profiles are conditional trials for small synthetic workloads. The worker
 VM allocation does not increase its 256 MiB process limit.
 
-Start with Collector 2 vCPUs and 40 GiB disk, Analyzer 4 and 100 GiB total
+Earlier estimates used Collector 2 vCPUs and 40 GiB disk, Analyzer 4 and 100 GiB total
 across separate volumes, worker 1–2 and 8 GiB disposable, optional proxy
 1–2 and 16 GiB. Budget 200–300 GiB free SSD space plus disconnected backup
 capacity. Include staging, encrypted volume growth and update rollback

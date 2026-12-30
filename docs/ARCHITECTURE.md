@@ -4,6 +4,9 @@ Design baseline: `8224ef7b004f8ec5c22d85d14b71e57fd489b352`.
 These are proposed requirements. No deployment has passed the
 [security acceptance tests](SECURITY-ACCEPTANCE.md).
 
+The [R1.4 decision record](R1-4-DECISION.md) governs runtime scope,
+sequencing, release gates and roadmap. Earlier phase labels describe history.
+
 ## Decision and scope
 
 Use two persistent guests on a trusted Windows host. Hyper-V is the first
@@ -52,8 +55,8 @@ an approved site. Never provide private input to the collector.
 ## One-way batch protocol, version 1
 
 Use a disposable validation environment for each transfer. It is a temporary
-gateway boundary, not a third always-on application. Where resources require
-it, stop the collector before launching the validator. If the platform cannot
+gateway boundary, not a third always-on application. By default stop the
+collector and proxy before launching the validator. If the platform cannot
 provide safe isolation, disable import. Never fall back to a shared directory.
 
 1. The host pulls one bounded byte stream from the collector export endpoint
@@ -115,10 +118,8 @@ uncertainty. Quarantine suspicious instructions, inconsistent dates, implausible
 pay, impersonation and conflicting claims for offline review. Never overwrite
 trusted private facts from an import. Render text with context-specific escaping,
 neutralize spreadsheet formulas and prohibit active links, external resources,
-macros and TeX shell escape. Isolate document parsers. Provide an optional
-offline model only the minimum authorized context in a restricted process.
-Give it no tools, shell, file access beyond its model, or authority to act.
-Validate outputs as untrusted suggestions. The application must work without it.
+macros and TeX shell escape. Isolate document parsers. The baseline excludes model
+inference and AI agents. Earlier conditional model tests confer no authorization.
 
 Reserve a separate future market-data schema with instrument, venue, currency,
 units, timestamp, provenance and bounded decimal values. Require independent
