@@ -1,0 +1,29 @@
+{
+  "schema": "career.hyperv.network.v1",
+  "mode": "dry-run",
+  "switches": [],
+  "attachments": [],
+  "hostChanges": [],
+  "automaticStart": false,
+  "futurePortRequirements": {
+    "workloadSwitch": "Private",
+    "managementOSAdapter": false,
+    "defaultSwitch": false,
+    "bridgeToLAN": false,
+    "allowTrunk": false,
+    "allowTaggedFrames": false,
+    "allowMacSpoofing": false,
+    "allowMirroring": false,
+    "allowNestedSwitch": false,
+    "allowSriov": false,
+    "allowHotAdd": false,
+    "dhcpGuard": true,
+    "routerGuard": true,
+    "bindPortTo": ["deploymentID", "vmID", "adapterID", "switchID", "mac", "ipv4"],
+    "layer2Default": "drop",
+    "unknownEtherTypes": "drop",
+    "unauthorizedARP": "drop",
+    "ipv6NeighborDiscovery": "drop",
+    "externalPortFilter": "required-before-attachment"
+  }
+}

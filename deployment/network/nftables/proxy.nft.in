@@ -1,0 +1,12 @@
+# Inactive guest-only quarantine template. No flush, accept or state exception.
+table inet career_proxy_quarantine {
+    chain input {
+        type filter hook input priority filter; policy drop;
+    }
+    chain output {
+        type filter hook output priority filter; policy drop;
+    }
+    chain forward {
+        type filter hook forward priority filter; policy drop;
+    }
+}

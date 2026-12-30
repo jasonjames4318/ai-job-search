@@ -1,0 +1,24 @@
+{
+  "schema": "career.topology.v1",
+  "active": false,
+  "production": false,
+  "adapterInventory": {"Collector": [], "Proxy": [], "Analyzer": [], "Validator": []},
+  "permanentlyDisconnected": ["Analyzer", "Validator"],
+  "routes": [],
+  "dnsServers": [],
+  "forwarding": false,
+  "nat": false,
+  "futureOnly": {
+    "Collector": ["private-workload"],
+    "Proxy": ["private-workload", "filtered-transit"],
+    "Analyzer": [],
+    "Validator": [],
+    "private-workload": {"peers": ["Collector", "Proxy"], "defaultGateway": null},
+    "filtered-transit": {"peers": ["Proxy", "independent-egress-filter"]},
+    "requestPaths": [
+      ["Collector", "Proxy", "fixed-broker-endpoint"],
+      ["Proxy", "approved-resolver", "controlled-dns"],
+      ["Proxy", "approved-public-origins", "https-443"]
+    ]
+  }
+}

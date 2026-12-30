@@ -1,0 +1,27 @@
+{
+  "schema": "career.firewall.v1",
+  "mode": "disconnected",
+  "families": ["ipv4", "ipv6"],
+  "default": {"input": "drop", "output": "drop", "forward": "drop"},
+  "exceptions": [],
+  "allowEstablished": false,
+  "allowDirectDNS": false,
+  "allowIPv6": false,
+  "blockedDestinations": [
+    "host", "lan", "private", "loopback", "link-local", "metadata",
+    "reserved", "unspecified", "multicast", "broadcast", "mapped-ipv4",
+    "transition-tunnels", "unapproved-public"
+  ],
+  "independentControls": {
+    "trustGuest": false,
+    "requireOutsideBothGuests": ["portFilter", "upstreamDeny", "independentCutoff"],
+    "requireFreshEvidence": ["policy", "inventory", "portFilter", "upstreamDeny",
+      "independentCutoff", "firewall", "broker", "resolver", "audit", "ownerApproval"],
+    "permit": "none",
+    "automaticRenewal": false,
+    "failureAction": ["disconnect", "block-new", "terminate-existing", "inhibit-release", "require-reauthorization"],
+    "emergencyDeadlineSeconds": 10
+  },
+  "closedStates": ["boot", "startup", "shutdown", "restart", "reload", "missing",
+    "stale", "drift", "unsupported", "failure", "emergency", "validated"]
+}
