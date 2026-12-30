@@ -12,13 +12,18 @@ def main():
     from tests.test_ranking import matcher, vacancy, signed_snapshot, imported, test_transfer
 
     parser = argparse.ArgumentParser()
-    parser.add_argument("--gaps", action="store_true")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--gaps", action="store_true")
+    mode.add_argument("--market", action="store_true")
     parser.add_argument("count", type=int, choices=[100, 1000, 10000])
     args = parser.parse_args()
     n = args.count
     if args.gaps:
         from apps.analyzer.gaps import summarize
         from tests.test_ranking import CONFIG
+    if args.market:
+        from apps.analyzer.market import summarize
+        from tests.test_ranking import CONFIG, GEO
     h = test_transfer.Transfer()
     h.setUp()
     try:
@@ -35,7 +40,10 @@ def main():
         jobs = imported(db,pin)
         loaded = perf_counter()
         cpu = process_time()
-        if args.gaps:
+        if args.market:
+            report = summarize(CONFIG, GEO, jobs, {})
+            results = report["evidence"]
+        elif args.gaps:
             report = summarize(engine, CONFIG["domains"]["power"], jobs, {}, {"missing_skills":["PCB","GaN"]})
             results = report["vacancies"]
         else:
@@ -43,7 +51,7 @@ def main():
         elapsed = perf_counter()-loaded
         cpu = process_time()-cpu
         assert len(results) == n
-        name = "gaps" if args.gaps else "rank"
+        name = "market" if args.market else "gaps" if args.gaps else "rank"
         print(json.dumps({"jobs":n, "read_validate_s":round(loaded-begin,4), name+"_s":round(elapsed,4),
                           name+"_cpu_s":round(cpu,4), "per_second":round(n/elapsed),
                           "process_peak_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}))

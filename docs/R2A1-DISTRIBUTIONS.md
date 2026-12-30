@@ -15,7 +15,7 @@ under apps/transfer. Counts include the license.
 | Role | Files | Additional contents |
 |---|---:|---|
 | collector | 24 | Collector demo and export, two configs, tools package marker, offline discovery and pure helpers |
-| analyzer | 16 | Analyzer demo, ranking, skill gaps, quarantine checks, synthetic config, domain rules and geography |
+| analyzer | 17 | Analyzer demo, ranking, skill gaps, market analysis, quarantine checks, synthetic config, domain rules and geography |
 | validator | 8 | Gateway package and normalize |
 | issuer | 8 | Issuer package and seal |
 | importer | 10 | Analyzer package marker, importer, public store and quarantine |
@@ -353,3 +353,78 @@ skill names. These are sample-specific learning priorities, not predictions.
 Reproduce with python3 -B -m unittest tests.test_gaps and
 python3 -B -m benchmarks.ranking --gaps 100 (also 1000) in the offline
 development harness. All earlier production and dependency gates still apply.
+
+## R3.3 historical sample and advertised compensation
+
+Use the R3.1 supervised Analyzer with the same protected, pinned, closed
+synthetic Importer snapshot. No profile is read. In a fresh private slot run
+
+    /opt/python/bin/python3 -I -S -B /opt/roles/analyzer/launch.py --market-demo
+
+This prints a summary and exclusively creates market.json (0600). Keep
+reports private and treat all evidence as inert, untrusted text. Optional
+market_filters.json accepts any subset of these exact, case-insensitive lists:
+
+    {"domain":["power"],"country":["IT"],"region":["Lombardy"],"industry":["industrial drives"],"role":["Power Electronics Engineer"],"experience":["early"],"employer":["Synthetic Workshop"]}
+
+Lists use OR within dimensions, AND across dimensions. Use domain keys,
+titles, industry labels and R3.2 experience bands. Region needs a labeled
+location segment such as "Milano, region: Lombardy". Unlabeled locations
+are not geocoded. The existing quarantine permits one synthetic employer.
+Multiple domains may match a listing. Role and industry filters must match
+within a selected domain. No ranking score or private eligibility is used.
+
+Sample size counts unique in-scope listings after R3.2 reconciliation.
+Repeated exact listing URLs with inconsistent fields are omitted. Different
+URLs and identifiers can still conceal duplicates. References are source/req.
+Percentages use each group's stated parent denominator, including rows with
+missing evidence. Zero denominators give null. Dimensions may overlap.
+Condition counts are conservative literal statements from supported imported
+fields, never legal conclusions. Unsupported or conflicting phrases can be
+unresolved. Free-text contradictions outside the grammar may escape detection.
+
+Monthly distributions separate posting dates from UTC retrieval dates on
+the latest retained revisions. Different retrieval months for equivalent
+duplicates are unresolved. Missing dates are never imputed. No time series
+of complete inventories, growth rates or current demand is implied.
+
+Compensation uses whole statements. Each vacancy reference retains its
+structured field, relevant description excerpts, classification and whether
+it contributes to numerical statistics. Only strict salary fields such as "EUR 42000 annually gross base" or
+"CHF 60000-75000 per year gross total" enter calculations. Positive integer
+amounts, supported currency codes, explicit hourly/weekly/monthly/yearly
+periods and optional tax then basis labels are required by the grammar.
+A supported dimension pair can precede the amount. Matching descriptions
+may fill missing labels when amounts and units agree. Conflicting explicit
+labels block aggregation. Missing labels remain unspecified. No conversions.
+
+The pinned vacancy stays intact. The report retains the original salary
+and description under the vacancy reference, with review reasons. Before
+parsing, each complete field must fit both limits of 16 nonempty line or
+bullet fragments and 256 normalized characters. Whitespace-only fragments
+do not count. Exceeding either limit makes the offer ambiguous, even for
+long unrelated prose. No shortened window is retried. The report can
+therefore contain the full untrusted description. Keep it offline.
+
+Points and ranges require a matching complete descriptive offer. Neither
+field alone suffices. Wrapped offers may match as a whole. Separate claims
+are reconciled, skipping only recognized non-pay statements. Unexplained
+fragments prevent numerical inclusion. This intentionally reduces coverage
+and can bias the sample toward short, repetitive postings.
+Existing import and quarantine rules still apply. Point medians and range
+endpoint medians are separate. Unsupported, reversed or conflicting amounts
+do not contribute. Bounds retain only the stated endpoint. Bound,
+conditional (including alternatives and variable pay), ambiguous,
+contradictory and missing counts remain separate from points and ranges.
+The unresolved subtotal covers conditional, ambiguous and contradictory
+evidence. All shares use the selected parent population. The vocabulary covers
+selected English, Italian, German and French qualifiers, with English period
+labels. One comma may group thousands. Unsupported formats, distant
+qualifiers and unrelated money references can cause missed evidence or
+conservative exclusions. These checks do not interpret arbitrary prose.
+Small samples (under five) are flagged. Skill tables use
+resolved mandatory or preferred demand and show descriptive pay groups only.
+
+Offline tests use tests.test_market. Run python3 -B -m benchmarks.ranking
+--market 100 or 1000 in the isolated harness. All production gates remain
+open, including dependency review of the expanded standard-library usage.

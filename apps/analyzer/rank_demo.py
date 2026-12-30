@@ -43,31 +43,39 @@ def imported(path, pin):
     return [row for row in latest.values() if row is not None]
 
 
-def main(*, gaps=False):
+def main(*, gaps=False, market=False):
     try:
         base = storage("analyzer", "analyzer")
         require(base.is_dir() and base.stat().st_mode & 0o077 == 0)
         config = read_config(ROOT/"config/domains.json")
-        profile = read_config(base/"profile.json")
-        ranking_profile = profile
-        if gaps:
-            require(type(profile) is dict)
-            ranking_profile = {k:v for k,v in profile.items() if k not in ("missing_skills","proficiency")}
-        matcher = Matcher(config, ranking_profile, read_config(ROOT/"config/search/international.json"))
         jobs = imported(base/"imported.sqlite", config["snapshot_sha256"])
-        if gaps:
-            from .gaps import readable, summarize
-            filters = checked(base/"gap_filters.json")
-            report = summarize(matcher, config["domains"][profile["domain"]], jobs,
-                               read_config(filters) if filters.exists() else {}, profile)
+        if market:
+            from .market import readable, summarize
+            filters = checked(base/"market_filters.json")
+            report = summarize(config, read_config(ROOT/"config/search/international.json"), jobs,
+                               read_config(filters) if filters.exists() else {})
             data = encode(report)
-            target = checked(base/"gaps.json")
+            target = checked(base/"market.json")
         else:
-            data = encode(dict(schema="synthetic.ranking.v1", domain=profile["domain"], weights=matcher.weights,
-                               results=matcher.rank(jobs)))
-            target = checked(base/"ranking.json")
+            profile = read_config(base/"profile.json")
+            ranking_profile = profile
+            if gaps:
+                require(type(profile) is dict)
+                ranking_profile = {k:v for k,v in profile.items() if k not in ("missing_skills","proficiency")}
+            matcher = Matcher(config, ranking_profile, read_config(ROOT/"config/search/international.json"))
+            if gaps:
+                from .gaps import readable, summarize
+                filters = checked(base/"gap_filters.json")
+                report = summarize(matcher, config["domains"][profile["domain"]], jobs,
+                                   read_config(filters) if filters.exists() else {}, profile)
+                data = encode(report)
+                target = checked(base/"gaps.json")
+            else:
+                data = encode(dict(schema="synthetic.ranking.v1", domain=profile["domain"], weights=matcher.weights,
+                                   results=matcher.rank(jobs)))
+                target = checked(base/"ranking.json")
         with os.fdopen(os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as stream:
             stream.write(data)
-        print(readable(report) if gaps else "Synthetic ranking saved offline")
+        print(readable(report) if gaps or market else "Synthetic ranking saved offline")
     except (ValueError, KeyError, TypeError, AttributeError, OSError, RecursionError, sqlite3.Error):
         raise SystemExit("Unsafe or invalid ranking inputs or output slot") from None

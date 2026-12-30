@@ -84,9 +84,7 @@ def individual(engine, job, row, absent, levels):
     return outcome
 
 
-def summarize(engine, domain, jobs, settings, details):
-    filters = options(engine, domain, settings)
-    absent, levels = candidate(engine, domain, details)
+def unique_listings(jobs):
     # Importer already selects the latest revision per source + requisition.
     # Collapse identical repeats. Omit conflicting copies of the same listing.
     listings = {}
@@ -102,6 +100,18 @@ def summarize(engine, domain, jobs, settings, details):
             elif (job["source"],job["req"]) < (old["source"],old["req"]):
                 listings[key] = (job, comparable)
 
+    return listings
+
+
+def experience_level(years):
+    return ("unknown" if len(years) != 1 else "entry" if years[0] == 0 else
+            "early" if years[0] <= 3 else "experienced")
+
+
+def summarize(engine, domain, jobs, settings, details):
+    filters = options(engine, domain, settings)
+    absent, levels = candidate(engine, domain, details)
+    listings = unique_listings(jobs)
     vacancies = []
     counts = defaultdict(Counter)
     support = defaultdict(list)
@@ -113,8 +123,7 @@ def summarize(engine, domain, jobs, settings, details):
         if row["exclusions"] or not (row["titles"] or row["keywords"]):
             continue
         years = row["years"]
-        level = ("unknown" if len(years) != 1 else "entry" if years[0] == 0 else
-                 "early" if years[0] <= 3 else "experienced")
+        level = experience_level(years)
         values = dict(countries={norm(row["country"])}, industries=set(row["industries"]),
                       roles=set(row["titles"]), experience={level})
         if any(not selected & values[k] for k,selected in filters.items()):
