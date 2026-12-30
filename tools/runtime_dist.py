@@ -1,4 +1,4 @@
-"""Development-only builder for pristine, offline R2a.1 role directories."""
+"""Development-only builder for pristine, offline R2a.2 role directories."""
 import argparse
 import hashlib
 import os
@@ -6,13 +6,13 @@ from pathlib import Path
 import stat
 
 ROOT = Path(__file__).resolve().parents[1]
-COMMON = ("LICENSE", "apps/__init__.py", "apps/runtime.py")
+COMMON = ("launch.py", "LICENSE", "apps/__init__.py", "apps/runtime.py")
 CONTRACT = ("apps/transfer/__init__.py", "apps/transfer/contracts.py")
 ROLES = {
     "collector": COMMON + CONTRACT + (
         "apps/collector/__init__.py", "apps/collector/__main__.py", "apps/collector/export.py",
         "config/collector.json", "config/search/international.json",
-        "tools/discover_jobs.py", "tools/discovery/__init__.py",
+        "tools/__init__.py", "tools/discover_jobs.py", "tools/discovery/__init__.py",
         "tools/discovery/experience.py", "tools/discovery/filtering.py",
         "tools/discovery/report.py", "tools/discovery/sources.py",
         "tools/discovery/verification.py", "tools/discovery/identity.py",
@@ -96,10 +96,33 @@ def directory(path):
 def contents(role):
     result = {}
     for name in ROLES[role]:
+        if name in ("launch.py", "tools/__init__.py"):
+            continue
         source = ROOT / INPUTS.get(name, (name,))[0]
         directory(source.parent)
         regular(source)
         result[name] = project(name, source.read_bytes())
+    if role == "collector":
+        result["tools/__init__.py"] = b""
+    template = ROOT / "tools/runtime_bootstrap.py"
+    directory(template.parent)
+    regular(template)
+    hashes = {name: hashlib.sha256(data).hexdigest() for name, data in result.items()}
+    launch = template.read_text(encoding="utf8")
+    launch = launch.replace("ROLE = None  # builder role", f"ROLE = {role!r}")
+    launch = launch.replace("FILES = {}  # builder digests", f"FILES = {hashes!r}")
+    checks = {
+        "issuer": "from apps.issuer import seal",
+        "importer": ("from apps.analyzer import importer\n"
+                     "        from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey"),
+        "validator": "from apps.gateway import validator",
+    }
+    if launch.count("pass  # role check") != 1:
+        raise ValueError("invalid bootstrap template")
+    launch = launch.replace("pass  # role check", checks.get(role, "require(False)"))
+    if set(result) | {"launch.py"} != set(ROLES[role]) or "ROLE = None" in launch or "FILES = {}" in launch:
+        raise ValueError("invalid bootstrap template")
+    result["launch.py"] = launch.encode("utf8")
     return result
 
 

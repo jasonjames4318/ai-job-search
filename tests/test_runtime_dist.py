@@ -1,5 +1,6 @@
 """Static inventory checks and synthetic process tests, no deployment."""
 import ast
+from contextlib import contextmanager
 import json
 from pathlib import Path
 import subprocess
@@ -11,10 +12,9 @@ from tools import runtime_dist as dist
 
 # The harness supplies only fixed code. Each role starts a fresh interpreter.
 BOOT = """
-import sys, sysconfig, runpy
+import sys, runpy
 from pathlib import Path
-root = Path.cwd()
-sys.path.insert(0, str(root))
+root = Path(sys.argv.pop(1))
 def deny(event, args):
     if event.startswith(('socket.', 'subprocess.', 'os.system', 'os.exec',
                          'os.spawn', 'os.fork', 'os.posix_spawn')):
@@ -23,8 +23,12 @@ def deny(event, args):
         'robots_check','posting_guard','job_key','rank_state','page_decode','web'):
         raise SystemExit(91)
 sys.addaudithook(deny)
+from importlib import util
+spec = util.spec_from_file_location("role_boot", root/"launch.py")
+boot = util.module_from_spec(spec)
+spec.loader.exec_module(boot)
+boot.activate()
 """
-CRYPTO = "sys.path.append(sysconfig.get_path('purelib'))\n"
 
 
 class Distributions(unittest.TestCase):
@@ -35,18 +39,46 @@ class Distributions(unittest.TestCase):
 
     def package(self, role):
         target = self.base / role
+        (self.base / (role+"-data")).mkdir()
         dist.build(role, target)
         return target
 
+    @contextmanager
+    def sealed(self, root):
+        for path in root.rglob("*"):
+            if path.parent.name == "components":
+                path.chmod(0o700)
+            elif not path.is_symlink() and (".job-private" not in path.parts or
+                                           path.name in (".job-private", "components")):
+                path.chmod(0o555 if path.is_dir() else 0o444)
+        root.chmod(0o555)
+        self.base.chmod(0o555)
+        try:
+            yield
+        finally:
+            self.base.chmod(0o700)
+            root.chmod(0o700)
+            for path in root.rglob("*"):
+                if not path.is_symlink() and path.is_dir():
+                    path.chmod(0o700)
+
     def child(self, root, code, status=0):
-        proc = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", BOOT + code],
-                              env={"TMPDIR": str(root)}, cwd=root, stdin=subprocess.DEVNULL,
+        if root.name in ("collector", "analyzer", "importer"):
+            (root/".job-private/components"/("collector" if root.name == "collector" else "analyzer")).mkdir(
+                parents=True, exist_ok=True)
+        with self.sealed(root):
+            return self.execute(root, code, status)
+
+    def execute(self, root, code, status):
+        work = self.base/(root.name+"-data")
+        proc = subprocess.run([sys.executable, "-I", "-S", "-B", "-c", BOOT + code, str(root)],
+                              env={"TMPDIR": str(work)}, cwd=work, stdin=subprocess.DEVNULL,
                               capture_output=True, timeout=20)
         self.assertEqual(proc.returncode, status, proc.stderr)
         return proc.stdout
 
     def test_inventory_and_imports(self):
-        for role, size in dict(collector=20, analyzer=7, validator=7, issuer=7, importer=9).items():
+        for role, size in dict(collector=22, analyzer=8, validator=8, issuer=8, importer=10).items():
             root = self.package(role)
             names = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
             self.assertEqual(names, set(dist.ROLES[role]))
@@ -55,7 +87,7 @@ class Distributions(unittest.TestCase):
                         "web.py", "posting_guard.py", "runtime_dist.py", "install_portal_clis.py"}
             self.assertFalse(excluded.intersection(Path(n).name for n in names))
             for name in names:
-                if not name.startswith("apps/"):
+                if not name.startswith("apps/") and name != "launch.py":
                     self.assertTrue(name == "LICENSE" or name == "config/analyzer.json" and role == "analyzer"
                                     or role == "collector" and name.startswith(("tools/", "config/")))
                 if not name.endswith(".py"):
@@ -69,6 +101,8 @@ class Distributions(unittest.TestCase):
                     else:
                         continue
                     for module in modules:
+                        if name == "launch.py" and module in {"importlib", "runpy"}:
+                            continue
                         self.assertNotIn(module.split(".")[0], {
                             "socket", "requests", "http", "subprocess", "importlib", "pip",
                             "anthropic", "openai", "ctypes", "shutil", "runpy"})
@@ -142,13 +176,13 @@ class Distributions(unittest.TestCase):
         self.child(root, """
 from apps.collector.__main__ import demo
 from apps.runtime import read_config
-demo(read_config(root/"config/collector.json"), root)
+demo(read_config(root/"config/collector.json"), Path.cwd())
 """)
         def reports(path):
             return {p.name: p.read_bytes() for p in (path/"demo").iterdir()}
         self.assertIn("jobs.json", reports(original))
-        self.assertEqual(reports(original), reports(root))
-        self.assertFalse((root/"demo/search-state.json").exists())
+        self.assertEqual(reports(original), reports(self.base/"collector-data"))
+        self.assertFalse((self.base/"collector-data/demo/search-state.json").exists())
 
     def test_pure_helpers_match_legacy(self):
         from tools.job_key import make_key
@@ -183,15 +217,15 @@ row = dict(req='77',company='Synthetic Workshop',country='IT',location='Milano',
 sys.stdout.buffer.write(batch([project(row,source='Demo',retrieved=stamp,description='PCB testing')]))
 """)
         validator = self.package("validator")
-        (validator/"input").write_bytes(raw)
+        (self.base/"validator-data/input").write_bytes(raw)
         checked = self.child(validator, """
 from apps.gateway.validator import normalize
 sys.stdout.buffer.write(normalize(Path('input').read_bytes()))
 """)
         self.assertEqual(raw, checked)
         issuer = self.package("issuer")
-        (issuer/"input").write_bytes(checked)
-        pin = self.child(issuer, CRYPTO + """
+        (self.base/"issuer-data/input").write_bytes(checked)
+        pin = self.child(issuer, """
 from apps.issuer.seal import seal
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 from datetime import datetime, timezone, timedelta
@@ -206,16 +240,130 @@ sys.stdout.buffer.write(key.public_key().public_bytes_raw())
         importer = self.package("importer")
         media = self.base/"media"
         media.mkdir()
-        (importer/"pin").write_bytes(pin)
+        (self.base/"importer-data/pin").write_bytes(pin)
         for name in ("manifest.json", "manifest.sig", "records.json"):
-            (media/name).write_bytes((issuer/name).read_bytes())
-        code = CRYPTO + """
+            (media/name).write_bytes((self.base/"issuer-data"/name).read_bytes())
+        code = """
 from apps.analyzer.importer import import_demo
 print(import_demo(root.parent/'media', pinned_key=Path('pin').read_bytes())['accepted'])
 """
         (media/"records.json").write_bytes(raw+b" ")
         self.child(importer, code, 1)
-        self.assertFalse((importer/".job-private").exists())
+        self.assertFalse((importer/".job-private/components/analyzer/public-demo").exists())
         (media/"records.json").write_bytes(raw)
         self.assertEqual(self.child(importer, code), b"1\n")
         self.child(importer, code, 1)
+
+    def launch(self, root, env=None, flags=("-I", "-S", "-B"), prefix=None):
+        flag = {"collector": "--offline", "analyzer": "--demo"}.get(root.name, "--check")
+        args = [str(root/"launch.py"), flag]
+        if prefix is not None:
+            args = ["-c", prefix + "\n" + BOOT, str(root)]
+        return subprocess.run([sys.executable, *flags, *args], cwd=self.base/(root.name+"-data"),
+                              env=env or {}, stdin=subprocess.DEVNULL, capture_output=True, timeout=15)
+
+    def test_isolated_launchers_under_hostile_environment(self):
+        for role in dist.ROLES:
+            with self.subTest(role=role):
+                root = self.package(role)
+                work = self.base/(role+"-data")
+                user = work/"lib"/f"python{sys.version_info.major}.{sys.version_info.minor}"/"site-packages"
+                user.mkdir(parents=True)
+                scratch = root/".job-private/components"/role
+                if role in ("collector", "analyzer"):
+                    scratch.mkdir(parents=True)
+                attack = "import pathlib; pathlib.Path('ran').touch(); raise SystemExit(75)\n"
+                for folder in (work, user, scratch) if scratch.exists() else (work, user):
+                    for module in ("apps", "tools", "sitecustomize", "usercustomize", "json",
+                                   "cryptography", "hashlib", "sqlite3", "argparse", "_cffi_backend"):
+                        (folder/(module+".py")).write_text(attack)
+                    (folder/"startup.pth").write_text(attack)
+                env = dict(PYTHONPATH=str(work), PYTHONHOME=str(work/"fake"),
+                           PYTHONUSERBASE=str(work), PYTHONSTARTUP=str(work/"sitecustomize.py"),
+                           PYTHONPYCACHEPREFIX=str(work), PYTHONINSPECT="1")
+                with self.sealed(root):
+                    result = self.launch(root, env)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertIn(b'"synthetic": true' if scratch.exists() else b'imports OK', result.stdout)
+                self.assertFalse((work/"ran").exists())
+
+    def test_reject_unsafe_startup(self):
+        root = self.package("validator")
+        with self.sealed(root):
+            for flags in (("-I", "-S"), ("-S", "-B")):
+                self.assertNotEqual(self.launch(root, flags=flags).returncode, 0)
+            for prefix in ("import sys; sys.path.append('.')",
+                           "import sys; sys.modules['apps'] = sys",
+                           "import sys; sys.modules['sitecustomize'] = sys",
+                           "import sys; sys.meta_path.append(object())"):
+                result = self.launch(root, prefix=prefix)
+                self.assertIn(b"runtime integrity check failed", result.stderr)
+                self.assertNotEqual(result.returncode, 0)
+
+    def test_reject_writable_or_replaced_code(self):
+        root = self.package("validator")
+        module = root/"apps/gateway/validator.py"
+        with self.sealed(root):
+            for item in (root, module.parent, module, root/"launch.py", self.base):
+                mode = item.stat().st_mode
+                item.chmod(mode | 0o200)
+                self.assertNotEqual(self.launch(root).returncode, 0, item)
+                item.chmod(mode)
+        original = module.read_bytes()
+        module.chmod(0o600)
+        module.write_bytes(b"raise SystemExit(75)\n")
+        with self.sealed(root):
+            self.assertIn(b"runtime integrity check failed", self.launch(root).stderr)
+        module.unlink()
+        source = self.base/"other.py"
+        source.write_bytes(original)
+        source.chmod(0o444)
+        for link in (module.hardlink_to, module.symlink_to):
+            link(source)
+            with self.sealed(root):
+                self.assertNotEqual(self.launch(root).returncode, 0)
+            module.unlink()
+
+    def test_reject_extra_startup_files(self):
+        root = self.package("validator")
+        for extra in ("sitecustomize.py", "usercustomize.py", "startup.pth",
+                      "apps/runtime.pyc", "apps/gateway/fake.so"):
+            path = root/extra
+            path.write_text("raise SystemExit(75)")
+            with self.sealed(root):
+                self.assertIn(b"runtime integrity check failed", self.launch(root).stderr)
+            path.unlink()
+
+    def test_storage_link_is_rejected(self):
+        root = self.package("analyzer")
+        (root/".job-private").symlink_to(self.base/"analyzer-data")
+        with self.sealed(root):
+            self.assertNotEqual(self.launch(root).returncode, 0)
+
+    def test_unlisted_import_and_package_path(self):
+        root = self.package("validator")
+        (self.base/"validator-data/unlisted.py").write_text("raise SystemExit(75)")
+        self.child(root, """
+import apps
+apps.__path__.append(str(Path.cwd()))
+for name in ('apps.unlisted', 'unlisted', 'cryptography', 'tools'):
+    try:
+        __import__(name)
+    except ModuleNotFoundError:
+        continue
+    raise SystemExit(76)
+from apps.gateway import validator
+assert Path(validator.__file__) == root/'apps/gateway/validator.py'
+""")
+
+    def test_path_change_after_activation_is_fatal(self):
+        root = self.package("validator")
+        with self.sealed(root):
+            result = self.execute_path_change(root)
+            self.assertIn(b"runtime integrity check failed", result.stderr)
+            self.assertNotEqual(result.returncode, 0)
+
+    def execute_path_change(self, root):
+        return subprocess.run([sys.executable, "-I", "-S", "-B", "-c",
+                               BOOT + "\nsys.path.append('.')\nimport apps.gateway.validator", str(root)],
+                              env={}, cwd=self.base, capture_output=True, timeout=10)
