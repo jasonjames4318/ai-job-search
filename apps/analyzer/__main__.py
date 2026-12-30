@@ -8,8 +8,8 @@ def demo(config, scratch):
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--rank-demo"]:
+    if sys.argv[1:] in (["--rank-demo"], ["--gaps-demo"]):
         from .rank_demo import main
-        main()
+        main(gaps=sys.argv[1] == "--gaps-demo")
     else:
         run("analyzer", "--demo", demo)

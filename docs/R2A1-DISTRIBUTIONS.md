@@ -15,7 +15,7 @@ under apps/transfer. Counts include the license.
 | Role | Files | Additional contents |
 |---|---:|---|
 | collector | 24 | Collector demo and export, two configs, tools package marker, offline discovery and pure helpers |
-| analyzer | 15 | Analyzer demo, ranking, quarantine checks, synthetic config, domain rules and geography |
+| analyzer | 16 | Analyzer demo, ranking, skill gaps, quarantine checks, synthetic config, domain rules and geography |
 | validator | 8 | Gateway package and normalize |
 | issuer | 8 | Issuer package and seal |
 | importer | 10 | Analyzer package marker, importer, public store and quarantine |
@@ -296,3 +296,60 @@ test environment. Benchmarks time snapshot checks and ranking separately.
 The expanded Analyzer uses existing Python SQLite with deserialize support.
 Refresh independent role dependency evidence and OS confinement before any
 deployment. F6, historical rollback protection and all prior gates remain open.
+
+## R3.2 private skill gaps
+
+Use the same closed synthetic Importer snapshot, protected pin, offline
+supervisor and independent private Analyzer slot as R3.1. No direct file of
+vacancies or caller-supplied pin is accepted. Run on a private console:
+
+    /opt/python/bin/python3 -I -S -B /opt/roles/analyzer/launch.py --gaps-demo
+
+This prints individual gaps and market summaries and exclusively creates
+gaps.json (0600). Keep console output private. Treat excerpts as untrusted
+data. Use a fresh slot for another profile or run. For gap mode only, the
+R3.1 profile may also declare these optional fields:
+
+    "missing_skills": ["PCB","GaN"],
+    "proficiency": {"SiC":"basic"}
+
+Omission never establishes absence. Transferable evidence indicates partial
+coverage only. Direct matches concern declared skills, not validated ability.
+Compare basic, intermediate and advanced only when both sides supply a level.
+The initial controlled syntax is a complete English statement such as
+"Advanced SiC required." Other wordings do not establish a proficiency gap.
+
+Select the domain through profile.json. Title or domain keyword evidence
+is required and excluded titles are omitted. Optional gap_filters.json
+narrows the sample with any subset of these exact configured labels:
+
+    {"countries":["IT","DE"],"roles":["Power Electronics Engineer"],"industries":["industrial drives"],"experience":["early","unknown"]}
+
+Lists use OR within fields and AND between fields. Based on R3.1 parsed
+years, entry means 0, early 1–3, experienced 4+, unknown missing or multiple.
+Geography never changes the formula. Neither current status nor a representative
+market sample is established. Review retrieval and publication dates and
+later conflicts independently.
+
+The latest accepted source/requisition records are grouped by exact listing
+URL. Equivalent copies count once. Conflicting copies are omitted. Distinct
+identities with different URLs can still overlap. Percentages use all selected
+unique vacancies N, including those with no explicit demand. Empty samples
+have undefined coverage. Coverage counts vacancies with at least one resolved
+mandatory or preferred skill. An alias or repeated mention counts only once
+per vacancy. Unknown, contradictory or ambiguous demands receive no credit.
+
+Learning-priority weights are fixed in R3.2 and independent of configurable
+ranking weights. Configurable learning weights remain a future enhancement.
+
+For each actionable skill, divide these summed points by N (maximum 100):
+30 per vacancy with resolved demand, 30 per mandatory gap, 20 per gap in
+a configured title, and 20 per explicit absence or proficiency shortfall
+(10 per transferable match instead). A missing or transferable candidate
+skill can still have unknown proficiency. No proficiency is inferred.
+Priorities include contributing references and numerators. Ties use canonical
+skill names. These are sample-specific learning priorities, not predictions.
+
+Reproduce with python3 -B -m unittest tests.test_gaps and
+python3 -B -m benchmarks.ranking --gaps 100 (also 1000) in the offline
+development harness. All earlier production and dependency gates still apply.
