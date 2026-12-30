@@ -18,7 +18,11 @@ ROLES = {
         "tools/discovery/report.py", "tools/discovery/sources.py",
         "tools/discovery/verification.py", "tools/discovery/identity.py",
         "tools/discovery/content.py", "tools/discovery/robots_policy.py"),
-    "analyzer": COMMON + ("apps/analyzer/__init__.py", "apps/analyzer/__main__.py",
+    "analyzer": COMMON + CONTRACT + (
+                          "apps/analyzer/ranking.py", "apps/analyzer/rank_demo.py",
+                          "apps/analyzer/quarantine.py", "config/domains.json",
+                          "config/search/international.json",
+                          "apps/analyzer/__init__.py", "apps/analyzer/__main__.py",
                           "apps/analyzer/analysis.py", "config/analyzer.json"),
     "validator": COMMON + CONTRACT + ("apps/gateway/__init__.py", "apps/gateway/validator.py"),
     "issuer": COMMON + CONTRACT + ("apps/issuer/__init__.py", "apps/issuer/seal.py"),

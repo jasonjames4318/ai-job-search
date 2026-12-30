@@ -1,0 +1,45 @@
+"""One isolated synthetic size per process. Setup excluded from timings."""
+from benchmarks.offline import offline
+
+
+def main():
+    offline()
+    import argparse
+    from hashlib import sha256
+    import json
+    import resource
+    from time import process_time, perf_counter
+    from tests.test_ranking import matcher, vacancy, signed_snapshot, imported, test_transfer
+
+    parser = argparse.ArgumentParser()
+    parser.add_argument("count", type=int, choices=[100, 1000, 10000])
+    n = parser.parse_args().count
+    h = test_transfer.Transfer()
+    h.setUp()
+    try:
+        cases = [{}, dict(description="Design industrial drives. PCB required. 4 years."),
+                 dict(description="Hardware testing preferred. Training.", country="DE"),
+                 dict(description="SiC required. GaN preferred. Mentoring.", salary="EUR 40000 annually"),
+                 dict(description="2 years. 5 years. PLECS preferred.",country="GB")]
+        for start in range(0,n,1000):
+            rows = [vacancy(i,**cases[i%len(cases)]) for i in range(start,min(start+1000,n))]
+            db = signed_snapshot(h,rows,1+start//1000)
+        pin = sha256(db.read_bytes()).hexdigest()
+        engine = matcher()
+        begin = perf_counter()
+        jobs = imported(db,pin)
+        loaded = perf_counter()
+        cpu = process_time()
+        results = engine.rank(jobs)
+        elapsed = perf_counter()-loaded
+        cpu = process_time()-cpu
+        assert len(results) == n
+        print(json.dumps(dict(jobs=n, read_validate_s=round(loaded-begin,3), rank_s=round(elapsed,3),
+                              rank_cpu_s=round(cpu,3), per_second=round(n/elapsed),
+                              process_peak_kib=resource.getrusage(resource.RUSAGE_SELF).ru_maxrss)))
+    finally:
+        h.doCleanups()
+
+
+if __name__ == "__main__":
+    main()

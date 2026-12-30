@@ -78,7 +78,7 @@ class Distributions(unittest.TestCase):
         return proc.stdout
 
     def test_inventory_and_imports(self):
-        for role, size in dict(collector=24, analyzer=8, validator=8, issuer=8, importer=10).items():
+        for role, size in dict(collector=24, analyzer=15, validator=8, issuer=8, importer=10).items():
             root = self.package(role)
             names = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
             self.assertEqual(names, set(dist.ROLES[role]))
@@ -88,7 +88,7 @@ class Distributions(unittest.TestCase):
             self.assertFalse(excluded.intersection(Path(n).name for n in names))
             for name in names:
                 if not name.startswith("apps/") and name != "launch.py":
-                    self.assertTrue(name == "LICENSE" or name == "config/analyzer.json" and role == "analyzer"
+                    self.assertTrue(name == "LICENSE" or name in {"config/analyzer.json", "config/domains.json", "config/search/international.json"} and role == "analyzer"
                                     or role == "collector" and name.startswith(("tools/", "config/")))
                 if not name.endswith(".py"):
                     continue

@@ -9,13 +9,13 @@ authorized. Existing deployment templates do not authorize these layouts.
 
 The explicit tuples in [runtime_dist.py](../tools/runtime_dist.py) are the
 machine-readable allowlists. Each includes a generated launch.py, LICENSE, apps/__init__.py and
-apps/runtime.py. All except private analysis include the two contract files
+apps/runtime.py. All roles include the two contract files
 under apps/transfer. Counts include the license.
 
 | Role | Files | Additional contents |
 |---|---:|---|
 | collector | 24 | Collector demo and export, two configs, tools package marker, offline discovery and pure helpers |
-| analyzer | 8 | Analyzer demo, analysis and synthetic config |
+| analyzer | 15 | Analyzer demo, ranking, quarantine checks, synthetic config, domain rules and geography |
 | validator | 8 | Gateway package and normalize |
 | issuer | 8 | Issuer package and seal |
 | importer | 10 | Analyzer package marker, importer, public store and quarantine |
@@ -217,3 +217,82 @@ Coordinated edits, deletion of all evidence or rollback of the history and
 snapshots together can look like valid history or a fresh slot. Production
 requires independently protected storage, a trusted record of the latest
 accepted state and controlled recovery with rollback detection.
+
+## R3.1 offline synthetic ranking
+
+The Analyzer alone runs matching. R2b discovery keeps its existing
+engineering screen. The ranking engine accepts new domain keys in
+config/domains.json without Python changes. Copy a domain, specify literal
+terms, aliases and one-way skill substitutions, validate and rebuild.
+The initial power titles follow R2b. Country priorities come directly from
+config/search/international.json. Terms and experience policy are shared.
+No candidate data belongs in these configurations.
+
+1. For a synthetic run, a trusted operator must obtain a closed, consistent
+   jobs.sqlite from the separate verified Importer after successful signed
+   import. Use a standalone clean snapshot without sidecars. Preserve batch
+   row order. Separately authenticate the snapshot and pin its SHA-256 in
+   snapshot_sha256 in the protected build input config/domains.json before
+   building and sealing the Analyzer as above. Default null disables ranking.
+   Never take a pin from supplied media or trust a self-hashed database.
+   The integration test provisions its own ephemeral signed synthetic import.
+2. Stage only that snapshot as imported.sqlite and a separate profile.json
+   in the Analyzer slot (0700, files private). Keep the original importer
+   store inaccessible. Example synthetic profile:
+
+       {"synthetic":true,"domain":"power","skills":["SiC","Simulink"],"years":2,"qualifications":["Bachelor"],"languages":["English"],"authorized":["IT"],"denied":["GB"],"salary":{"currency":"EUR","annual":40000}}
+
+   Use null for unknown years or salary. Empty authorization lists make no
+   assertion. Select food or computing for the other examples. Use a separate
+   protected slot per independent run. No account management is provided.
+3. Under the same supervised, offline launch policy run
+
+       /opt/python/bin/python3 -I -S -B /opt/roles/analyzer/launch.py --rank-demo
+
+   ranking.json is created exclusively (0600). Treat all strings as inert,
+   untrusted text. Keep results private. The reader checks pinned bytes
+   before SQLite deserialization, verifies ordered batch digests and jobs.v1,
+   and omits quarantined latest revisions. Limits are 64 MiB and 10,000 rows
+   including revisions. It relies on trusted Importer custody for signature
+   verification. Local digests cannot establish provenance or freshness.
+   Current verification and later destination conflicts remain unknown.
+
+Scores sum weighted evidence out of 100 without renormalizing missing
+components. Coverage is the sum of known weights. Unknown earns no points
+and remains null. Skill demand weights are 3 mandatory and 2 preferred. Substitutions
+earn half and never fulfill mandatory requirements. Bare mentions, optional,
+not-required and prohibited skills earn no credit. Prohibitions are flagged
+for review and do not imply that knowing the skill disqualifies a candidate.
+
+Literal multilingual terms use longest matches before alias resolution.
+Qualifiers attach to individual skills or explicit lists using punctuation,
+conjunctions and contrast terms. Read outward from each skill group.
+Only adjacent qualifiers or configured literal linking phrases may attach.
+An unrelated subject cannot serve as a link. A comma or conjunction stops
+attachment except for coordinated skill lists and a final qualifier-only
+correction. The "no ... required" form needs an immediately adjacent absence
+term, the identified skill group and an attached mandatory term. A subject
+outside the vocabulary can leave scope uncertain. Ambiguous attachment, uncertain negation
+and contradictory demands leave the skills component unknown. Explicit
+mandatory gaps remain visible even when the evidence conflicts. Each skill
+lists observed qualifiers, demand, match type, weight and up to six short
+excerpts (normalized for title and description). These are untrusted data.
+Review complex alternatives, cross-sentence references, unfamiliar wording,
+and negation outside the configured patterns manually. The rules cannot
+establish complete linguistic scope. Multi-domain discovery remains incomplete.
+Contradictory skills or multiple year estimates leave their component unknown.
+A title match earns 70 role points, a keyword alone 35, and matching duties
+add 30 when either matched. Industry and development are binary signals.
+Only explicit comparable annual pay such as EUR 42000 annually is scored.
+Qualification gaps are informational. Title exclusions sort last with no
+score. Ties use coverage then source and requisition. Geography and eligibility
+never change scores. Eligibility covers only explicit modeled statements,
+not legal entitlement. Wording, negation, ranges, expiration, multilingual
+coverage and withdrawal status require human review.
+
+Reproduce with python3 -B -m unittest tests.test_ranking and
+python3 -B -m benchmarks.ranking 100 (also 1000 and 10000) in the isolated
+test environment. Benchmarks time snapshot checks and ranking separately.
+The expanded Analyzer uses existing Python SQLite with deserialize support.
+Refresh independent role dependency evidence and OS confinement before any
+deployment. F6, historical rollback protection and all prior gates remain open.

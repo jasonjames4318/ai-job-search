@@ -1,0 +1,56 @@
+{
+  "schema": "synthetic.match.v1",
+  "snapshot_sha256": null,
+  "weights": {"skills":30,"experience":20,"role":20,"industry":15,"development":10,"compensation":5},
+  "experience": {"max_shortfall_years":0,"partial_credit":0},
+  "terms": {
+    "mandatory":["required","mandatory","must","essential","richiesti","richiesta","obbligatori","obligatoire","mandatory requirement","must have","requires","richiesto","obbligatorio","erforderlich","requis"],
+    "preferred":["preferred","desirable","nice to have","preferibile","wünschenswert","souhaité"],
+    "negative":["not required","no need","non richiesto","nicht erforderlich","non requis","not mandatory","not necessary","non richiesti","non richiesta","non obbligatorio","nicht notwendig","pas requis"],
+    "optional":["optional","opzionale","facoltativo","freiwillig","facultatif"],
+    "prohibited":["prohibited","forbidden","must not","not allowed","vietato","non consentito","verboten","interdit"],
+    "absence":["no","kein","keine"],
+    "ambiguous":["not","without","possibly","may","might","or","unless","non","senza","forse","oppure","o","nicht","oder","pas","ou","sans"],
+    "links":["is","are","is a","è","sono","ist","sind","est","sont","for","per","für","pour","in","knowledge of","experience with","experience in"],
+    "join":["and","e","ed","und","et","&"],
+    "contrast":["but","however","whereas","while","ma","mentre","aber","jedoch","mais","cependant"],
+    "years":["year","years","anni","Jahre","ans"],
+    "growth":["mentoring","training","formazione","Weiterbildung","formation"],
+    "exclusions":["senior","principal","internship","director"]
+  },
+  "domains": {
+    "power":{
+      "titles":["Power Electronics Engineer", "Power Electronics Hardware Engineer", "Power Converter Design Engineer", "R&D Power Electronics Engineer", "Gate Driver Design Engineer", "Power Electronics Hardware Design Engineer","Ingegnere elettronica di potenza","Entwicklungsingenieur Leistungselektronik","Ingénieur électronique de puissance"],
+      "keywords":["power electronics","converter","gate driver","inverter"],
+      "skills":["IGBT","SiC","GaN","MOSFET","MATLAB","Simulink","PLECS","PCB","power converters","gate driver","analog electronics","hardware testing","DC/DC","inverter","HVDC"],
+      "aliases":{"SiC":["silicon carbide","carburo di silicio"],"GaN":["gallium nitride"],"PCB":["printed circuit board","Leiterplatte"],"power converters":["power converter","convertitori di potenza","Stromrichter"],"gate driver":["gate drivers","Gate-Treiber"],"power electronics":["Leistungselektronik","électronique de puissance","elettronica di potenza","vermogenselektronica","kraftelektronik","tehoelektroniikka"]},
+      "transferable":{"PLECS":["Simulink"],"hardware testing":["lab testing"],"PCB":["circuit design"]},
+      "industries":["industrial drives","renewable energy","marine electrification","data center","semiconductor","industrial automation","power supplies"],
+      "responsibilities":["design","test","development","progettazione","Entwicklung","conception"],
+      "qualifications":["bachelor","master","laurea","diplôme","Abschluss"],
+      "exclusions":["software engineer"]
+    },
+    "food":{
+      "titles":["Food Engineer","Food Process Engineer"],
+      "keywords":["food safety","food processing"],
+      "skills":["HACCP","pasteurization"],
+      "aliases":{"pasteurization":["pasteurisation"]},
+      "transferable":{"HACCP":["quality control"]},
+      "industries":["dairy","food manufacturing"],
+      "responsibilities":["process design","quality control"],
+      "qualifications":["food science"],
+      "exclusions":["chef"]
+    },
+    "computing":{
+      "titles":["Software Engineer","Data Engineer"],
+      "keywords":["software","database"],
+      "skills":["Python","SQL"],
+      "aliases":{"SQL":["structured query language"]},
+      "transferable":{"SQL":["database design"]},
+      "industries":["software","cloud computing"],
+      "responsibilities":["testing","programming"],
+      "qualifications":["computer science"],
+      "exclusions":["sales"]
+    }
+  }
+}
