@@ -19,7 +19,7 @@ ROLES = {
         "tools/discovery/verification.py", "tools/discovery/identity.py",
         "tools/discovery/content.py", "tools/discovery/robots_policy.py"),
     "analyzer": COMMON + CONTRACT + (
-                          "apps/analyzer/ranking.py", "apps/analyzer/rank_demo.py", "apps/analyzer/gaps.py", "apps/analyzer/market.py", "apps/analyzer/dashboard.py",
+                          "apps/analyzer/ranking.py", "apps/analyzer/rank_demo.py", "apps/analyzer/gaps.py", "apps/analyzer/market.py", "apps/analyzer/dashboard.py", "apps/analyzer/panel.py",
                           "apps/analyzer/quarantine.py", "config/domains.json",
                           "config/search/international.json",
                           "apps/analyzer/__init__.py", "apps/analyzer/__main__.py",

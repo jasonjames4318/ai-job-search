@@ -99,17 +99,18 @@ def ranking_fields(profile):
     return {k:v for k,v in profile.items() if k not in ("missing_skills","proficiency")}
 
 
-def main(*, gaps=False, market=False, integrated=False, dashboard=False):
+def main(*, gaps=False, market=False, integrated=False, dashboard=False, quiet=False):
     try:
         base = storage("analyzer", "analyzer")
         require(base.is_dir() and base.stat().st_mode & 0o077 == 0)
         config = read_config(ROOT/"config/domains.json")
         jobs = imported(base/"imported.sqlite", config["snapshot_sha256"])
         if integrated:
-            from .dashboard import settings
+            from .dashboard import configuration
             geography = read_config(ROOT/"config/search/international.json")
-            suffix, opts = settings(base, config, geography)
-            profile = read_config(base/f"profile{suffix}.json")
+            suffix, opts, _, profile = configuration(base, config, geography)
+            if profile is None:
+                profile = read_config(base/f"profile{suffix}.json")
             require(not opts or (type(profile) is dict and opts["domain"] == profile["domain"]))
             filters = checked(base/f"gap_filters{suffix}.json")
             report = intelligence(config, geography, jobs, profile, read_config(filters) if filters.exists() else {})
@@ -119,7 +120,8 @@ def main(*, gaps=False, market=False, integrated=False, dashboard=False):
             if dashboard:
                 from .dashboard import publish
                 publish(target, report, data, opts)
-                print("Synthetic dashboard saved offline")
+                if not quiet:
+                    print("Synthetic dashboard saved offline")
                 return
         elif market:
             from .market import readable, summarize
@@ -147,6 +149,7 @@ def main(*, gaps=False, market=False, integrated=False, dashboard=False):
                 target = checked(base/"ranking.json")
         with os.fdopen(os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as stream:
             stream.write(data)
-        print(overview(report) if integrated else readable(report) if gaps or market else "Synthetic ranking saved offline")
+        if not quiet:
+            print(overview(report) if integrated else readable(report) if gaps or market else "Synthetic ranking saved offline")
     except (ValueError, KeyError, TypeError, AttributeError, OSError, RecursionError, sqlite3.Error):
         raise SystemExit("Unsafe or invalid ranking inputs or output slot") from None

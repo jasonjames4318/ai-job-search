@@ -576,3 +576,84 @@ each nonempty list and AND across fields. Omit filters for all results.
 All interaction occurs before rendering. HTML adds no scripts or storage.
 Existing browser history, cached copies and downloaded files still require
 an independently isolated viewer and private storage. All prior gates apply.
+
+## R4.3 synthetic offline control panel
+
+Use the sealed Linux Analyzer with an approved synthetic Importer snapshot,
+the R3.1 protected pin and the R4.1 private output directory. The shipped
+null pin prevents generation. The panel cannot set a pin or choose a path.
+Only an independently confined, private local display is suitable. From the
+empty analyzer-data directory under the same restricted supervisor, run
+
+    /opt/python/bin/python3 -I -S -B /opt/roles/analyzer/launch.py --panel-demo
+
+1. Choose a numbered slot and Load / new. Loading discards unsaved edits.
+   Use an empty slot for a new domain. Enter only synthetic values. Examples
+   are power with SiC, food with HACCP and computing with SQL. Use country
+   codes such as IT, DE. Leave unknown fields blank. Enter skills as lists
+   separated by commas. An existing proficiency map is preserved and checked.
+2. Use Opportunity filters and Evidence & order. These affect the historical
+   list only. They never configure collection. The optional analytical
+   gap_filters-NN.json remains unchanged. The panel edits single selections
+   for the dropdowns. Clear a filter by choosing the blank entry.
+3. Save profile & filters, then Generate dashboard. The active dashboard.json
+   is shared across slots. Changing slots starts with empty list filters
+   unless that slot is active. Profiles are versioned by slot. Canonical
+   reports keep their numbered filenames. Slots assume one trusted operator.
+4. Open dashboard.html manually in the approved offline viewer. Before a
+   repeat export, archive the prior HTML privately outside the output folder.
+   A changed profile can invalidate intelligence-NN.json. Archive the stale
+   report separately before generating again. The panel never deletes or
+   replaces an existing report. It creates a missing report through R3.4
+   and verifies the canonical bytes again through R4.1.
+
+Use 0700 private directories and 0600 input files under the restricted
+account. The panel can load a legacy numbered profile. Review both fields
+and filters before explicitly saving it. Panel generation requires that save.
+The first save adopts dashboard.json as a commit record. After adoption
+use the panel for changes, including when using the integrated CLI.
+The record contains validated settings and a slot-to-version map. The
+panel writes a private .panel-pending marker and stages a new immutable
+panel-profile-NN-DIGEST.json before switching dashboard.json atomically.
+Only the commit record selects a version. The panel syncs files and
+directory entries and clears the marker last. Old profile versions are
+retained and must be protected like the current profile. Include them
+in private backups. Checksums bind slot, profile content and settings for
+consistency only. They do not authenticate files or prevent whole-state
+rollback. Require a local filesystem with atomic replacement, hard links
+and directory fsync. Prevent concurrent writers and filesystem substitution
+through OS policy. No multi-user isolation.
+
+**Explicit recovery after an interrupted save**
+
+1. Stop all writers. Archive the entire private slot, including hidden files,
+   in protected storage. Never discard an interrupted edit or merge fields
+   from different versions. Do not remove the marker to bypass a warning.
+2. Check the last confirmed dashboard.json and referenced profile files
+   against a known-good private backup. If the committed pair is confirmed
+   intact, retain it and move .panel-pending into the protected archive.
+   Otherwise preserve the damaged slot and restore the complete confirmed
+   backup into a clean slot. For an interrupted first save without a backup,
+   preserve the slot and start a fresh private deployment from approved
+   inputs, then explicitly re-enter and save the profile and filters.
+3. Restart, load and verify the intended slot, domain, skills and filters
+   before generating. The panel and integrated CLI refuse pending or
+   inconsistent managed state. Never reuse stale report files as recovery
+   evidence. If the intended pair cannot be confirmed, keep export blocked.
+
+Only --panel-demo starts Tk. Headless CLI modes do not load Tk. This adds
+tkinter/ttk, _tkinter, native Tcl and Tk, their startup scripts, themes,
+fonts and local display libraries to the optional Analyzer review scope.
+Cloud observations used CPython 3.12.14, Tcl 9.0.4, Tk ABI 9.0,
+libtcl9.0.so and libtcl9tk9.0.so, libc, libm, libdl, libpthread and the
+Linux loader. This list is not a verified native dependency closure.
+Independently authenticate and pin the full GUI runtime, including delayed
+loads and script paths, before deployment. Retain all F6 and OS gates.
+
+Require a clean supervisor environment, isolated non-forwarded local X
+display with dedicated authorization, no other clients or shared clipboard,
+trusted read-only resource directories and external network/process denial.
+A local DISPLAY string does not prove isolation. Tk is an interpreter.
+Removing send and exec after initialization is defense in depth only.
+Verify native initialization, actual window behavior, permissions and
+confinement on the intended guest. Do not relax the headless policies.

@@ -12,7 +12,7 @@ from pathlib import Path
 from apps.runtime import ROOT, checked, read_config
 from .ranking import labels, norm
 from .market import TERMS
-from apps.transfer.contracts import require
+from apps.transfer.contracts import encode, require
 
 CSS = """
 :root{color-scheme:light dark;--bg:#f4f6fa;--card:white;--ink:#17263d;--sub:#52647a;
@@ -79,11 +79,47 @@ def bars(title, pairs, n):
 
 
 def settings(base, config, geography):
-    """Select fixed filenames only. A present settings file must be complete."""
+    suffix, opts, _, _ = configuration(base, config, geography)
+    return suffix, opts
+
+
+def configuration(base, config, geography):
+    """Read one commit record. Never fall back to legacy files after panel adoption."""
+    require(not checked(base/".panel-pending").exists())
     path = checked(base/"dashboard.json")
+    doc = read_config(path) if path.exists() else None
+    if isinstance(doc, dict) and "versions" in doc:
+        info = path.stat()
+        require(info.st_uid == os.geteuid() and stat.S_IMODE(info.st_mode) == 0o600)
+        require(set(doc) == {"versions","options","checksum"})
+        versions, opts = doc["versions"], doc["options"]
+        require(type(versions) is dict and 1 <= len(versions) <= 99)
+        for key, digest in versions.items():
+            require(re.fullmatch(r"-(?:0[1-9]|[1-9][0-9])", key)
+                    and type(digest) is str and re.fullmatch("[0-9a-f]{64}", digest))
+        require(doc["checksum"] == sha256(encode([versions,opts])).hexdigest())
+        suffix, opts = validate_settings(opts, config, geography)
+        require(suffix in versions)
+        profile = versioned_profile(base, suffix, versions[suffix])
+        require(profile["domain"] == opts["domain"])
+        return suffix, opts, versions, profile
+    require(not any(item.name.startswith("panel-profile-") for item in base.iterdir()))
     if not path.exists():
-        return "", {}
-    opts = read_config(path)
+        return "", {}, {}, None
+    suffix, opts = validate_settings(doc, config, geography)
+    return suffix, opts, {}, None
+
+
+def versioned_profile(base, suffix, digest):
+    path = checked(base/f"panel-profile{suffix}-{digest}.json")
+    info = path.stat()
+    require(info.st_uid == os.geteuid() and stat.S_IMODE(info.st_mode) == 0o600)
+    profile = read_config(path)
+    require(type(profile) is dict and sha256(encode([suffix,profile])).hexdigest() == digest)
+    return profile
+
+
+def validate_settings(opts, config, geography):
     require(type(opts) is dict and {"profile","domain"} <= opts.keys()
             <= {"profile","domain","filters","sort","direction"})
     slot = opts["profile"]
