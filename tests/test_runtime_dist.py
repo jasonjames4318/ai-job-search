@@ -78,7 +78,7 @@ class Distributions(unittest.TestCase):
         return proc.stdout
 
     def test_inventory_and_imports(self):
-        for role, size in dict(collector=24, analyzer=17, validator=8, issuer=8, importer=10).items():
+        for role, size in dict(collector=24, analyzer=18, validator=8, issuer=8, importer=10).items():
             root = self.package(role)
             names = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
             self.assertEqual(names, set(dist.ROLES[role]))

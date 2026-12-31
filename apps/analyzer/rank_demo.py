@@ -99,7 +99,7 @@ def ranking_fields(profile):
     return {k:v for k,v in profile.items() if k not in ("missing_skills","proficiency")}
 
 
-def main(*, gaps=False, market=False, integrated=False):
+def main(*, gaps=False, market=False, integrated=False, dashboard=False):
     try:
         base = storage("analyzer", "analyzer")
         require(base.is_dir() and base.stat().st_mode & 0o077 == 0)
@@ -112,6 +112,11 @@ def main(*, gaps=False, market=False, integrated=False):
             report["snapshot_sha256"] = config["snapshot_sha256"]
             data = encode(report)
             target = checked(base/"intelligence.json")
+            if dashboard:
+                from .dashboard import publish
+                publish(target, report, data)
+                print("Synthetic dashboard saved offline")
+                return
         elif market:
             from .market import readable, summarize
             filters = checked(base/"market_filters.json")

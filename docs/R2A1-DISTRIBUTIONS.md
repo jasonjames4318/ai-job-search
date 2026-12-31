@@ -453,3 +453,48 @@ For one synthetic process per size use python3 -B -m benchmarks.ranking
 --intelligence 100 (or 1000 or 10000). Total time covers pinned reading
 through JSON and text rendering, excluding fixture setup and output I/O.
 Linux peak RSS includes signed fixture setup. This is not a VM memory bound.
+
+## R4.1 static offline dashboard
+
+Use the same sealed Analyzer, synthetic profile, filters and pinned closed
+Importer snapshot as R3.4. After --intelligence-demo, run the following
+from the preprovisioned analyzer-data sibling of the sealed analyzer
+installation. The private input slot remains inside the role and cannot
+serve as the external export directory. The trusted launcher location
+fixes the export path. Neither arguments, environment variables nor the
+working directory select it. With the example layout, use an empty
+/opt/roles/analyzer-data owned by the runtime user (0700) under the
+protected, runtime-unwritable /opt/roles parent.
+
+    cd /opt/roles/analyzer-data || exit 1
+
+    /opt/python/bin/python3 -I -S -B /opt/roles/analyzer/launch.py --dashboard-demo
+
+The Analyzer regenerates the canonical synthetic.intelligence.v1 bytes
+from the approved inputs and requires the saved intelligence.json to match
+exactly, including formatting. It renders from the verified in-memory
+reference. An edited, stale, malformed or unsupported file cannot supply
+display values. Equivalent reports do not establish profile identity.
+Use a separate private slot and output directory for each profile.
+
+Open dashboard.html (0600) only in an approved offline viewer. This file
+contains private results even when sections are collapsed. It has no scripts
+or remote assets. Local fragment links, disclosure controls and operating
+system color preference work without a server. Scores are grouped for
+display only. Locations use country codes. The schema contains no candidate
+name, vacancy city or current verification guarantee.
+
+Export rejects linked path components and repository, Git metadata and
+runtime markers in ancestors, including bare repository markers. An empty
+read-only-mode directory mounted over .git is treated as a sandbox mask.
+Ambiguous markers can reject legitimate layouts. The fixed filename is
+created exclusively relative to the verified open directory descriptor.
+These application checks cannot establish filesystem isolation or detect
+every bind alias, hidden repository or privileged mount substitution.
+Independently enforce read-only code, dedicated private storage, protected
+parents and stable mounts throughout validation and writing. Prevent
+concurrent renames and sharing. Require an isolated viewer without network,
+extensions or sync. Browser behavior, filesystem races and deployment
+permissions require independent validation. Refresh the Analyzer inventory
+(including standard-library html and base64) before deployment. All prior
+production gates remain open.
