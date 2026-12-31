@@ -498,3 +498,81 @@ extensions or sync. Browser behavior, filesystem races and deployment
 permissions require independent validation. Refresh the Analyzer inventory
 (including standard-library html and base64) before deployment. All prior
 production gates remain open.
+
+## R4.2 offline selection
+
+Without dashboard.json the original R3.4 and R4.1 commands and filenames
+still apply. For numbered synthetic profiles, place dashboard.json beside
+imported.sqlite in the existing protected Analyzer slot. Example:
+
+```json
+{
+  "profile": 1, "domain": "power",
+  "filters": {
+    "country": ["IT", "DE"], "min_score": 30, "min_coverage": 40,
+    "as_of": "2025-01-01", "max_days": 30
+  },
+  "sort": "published", "direction": "desc"
+}
+```
+
+Use profile-01.json for slot 1. Example synthetic input:
+
+```json
+{
+  "synthetic": true, "domain": "power", "skills": ["SiC", "Simulink"],
+  "missing_skills": ["PCB"], "years": 2, "qualifications": ["Bachelor"],
+  "languages": ["English"], "authorized": ["IT"], "denied": [], "salary": null
+}
+```
+
+For slot 2 use profile-02.json with domain food, skills ["HACCP"] and
+missing_skills []. For slot 3 use profile-03.json with domain computing,
+skills ["SQL"] and missing_skills []. Select the matching integer (1–99)
+and exact domain together. Missing or mismatched numbered profiles fail.
+No other profile is loaded. These slots are for one trusted operator,
+not an access boundary between users. Protect the whole private slot.
+
+1. Run --intelligence-demo as above. This creates intelligence-01.json
+   exclusively. Optional gap_filters-01.json sets the analytical population
+   as in R3.2. Unnumbered files are ignored in numbered mode.
+2. Run --dashboard-demo from the fixed empty analyzer-data directory.
+   Each export rechecks the canonical report. Archive the previous HTML
+   privately outside the installation before another export. There is no
+   automatic cleanup or overwrite.
+3. Edit list filters or sorting and repeat step 2. Change the profile,
+   snapshot or analytical settings only with a fresh matching report.
+   With a new slot repeat step 1. The dashboard identifies the synthetic
+   slot. JSON remains v1 and does not identify a person.
+
+Only Opportunities is narrowed. The other six sections, including the
+overview's top result, describe the full selected analytical sample.
+A filter is not a privacy redaction. Matching is case-normalized, OR within
+each nonempty list and AND across fields. Omit filters for all results.
+
+- country, region, industry, role and experience accept lists. Use the
+  configured country codes, explicit region labels, domain industries and
+  titles, and entry, early, experienced or unknown. Region is not inferred.
+- authorization and sponsorship use the market engine's explicit phrases
+  (e.g. "right to work required", "visa sponsorship available" or
+  "no sponsorship"). work_authorization is the profile's country status
+  (confirmed, ineligible or unknown). None changes overall eligibility.
+- compensation accepts usable (points and ranges), upper_bound, lower_bound,
+  conditional, ambiguous, contradictory or missing. Unknown includes
+  missing, ambiguous and contradictory. Other list fields also accept
+  unknown for unavailable evidence.
+- min_score and min_coverage are inclusive integers from 0 to 100.
+  publication accepts dated or unknown. Supply as_of (YYYY-MM-DD) and
+  max_days (0–36500) together for inclusive publication age. Future and
+  undated records are excluded by this window. No system clock is used.
+- sort accepts score (default), coverage, published, region, country,
+  company or title. direction is desc (default) or asc. Unknown sort keys
+  come last in either direction and ties use ascending vacancy reference.
+  List filtering and sorting treat missing values, blank text and the
+  whole marker "unknown" alike after case and whitespace normalization.
+  Zero and longer names such as "Unknown Valley" remain known. These
+  display rules leave the canonical report unchanged. Pay sorting is unsupported.
+
+All interaction occurs before rendering. HTML adds no scripts or storage.
+Existing browser history, cached copies and downloaded files still require
+an independently isolated viewer and private storage. All prior gates apply.

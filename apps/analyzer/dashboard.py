@@ -1,13 +1,17 @@
 """Static presentation only. The Analyzer supplies a freshly verified reference."""
 from base64 import b64encode
 from collections import Counter
+from datetime import date
 from hashlib import sha256
 from html import escape
 import os
 import stat
+import re
 from pathlib import Path
 
-from apps.runtime import ROOT, checked
+from apps.runtime import ROOT, checked, read_config
+from .ranking import labels, norm
+from .market import TERMS
 from apps.transfer.contracts import require
 
 CSS = """
@@ -74,7 +78,113 @@ def bars(title, pairs, n):
     return "".join(body)+"</article>"
 
 
-def render(report):
+def settings(base, config, geography):
+    """Select fixed filenames only. A present settings file must be complete."""
+    path = checked(base/"dashboard.json")
+    if not path.exists():
+        return "", {}
+    opts = read_config(path)
+    require(type(opts) is dict and {"profile","domain"} <= opts.keys()
+            <= {"profile","domain","filters","sort","direction"})
+    slot = opts["profile"]
+    domain = opts["domain"]
+    require(type(slot) is int and 1 <= slot <= 99 and type(domain) is str and domain in config["domains"])
+    filters = opts.get("filters", {})
+    require(type(filters) is dict and filters.keys() <= {
+        "country","industry","role","experience","region","authorization","sponsorship",
+        "work_authorization","compensation","min_score","min_coverage","as_of","max_days","publication"})
+    for key in ("min_score","min_coverage","max_days"):
+        if key in filters:
+            require(type(filters[key]) is int and 0 <= filters[key] <= (36500 if key=="max_days" else 100))
+    require(("max_days" in filters) == ("as_of" in filters))
+    if "as_of" in filters:
+        day = filters["as_of"]
+        require(type(day) is str and date.fromisoformat(day).isoformat() == day)
+    spec = config["domains"][domain]
+    allowed = {
+        "industry":labels(spec["industries"]), "role":labels(spec["titles"]),
+        "experience":{"entry","early","experienced"}, "country":{norm(c) for group in geography["groups"] for c in group["countries"]},
+        "publication":{"dated"},
+        "work_authorization":{"confirmed","ineligible"},
+        "compensation":{"usable","upper_bound","lower_bound","conditional","ambiguous","contradictory","missing"}
+    }
+    for key in (*allowed,"region","sponsorship","authorization"):
+        if key in filters:
+            values = labels(filters[key])
+            if key in TERMS:
+                require(all(re.fullmatch(TERMS[key], word) for word in values-{"unknown"}))
+            elif key != "region":
+                require(values <= allowed[key] | {"unknown"})
+            filters[key] = sorted(values)
+    require(not ("max_days" in filters and "unknown" in filters.get("publication",[])))
+    require(opts.get("sort","score") in ("score","coverage","published","country","region","title","company"))
+    require(opts.get("direction","desc") in ("asc","desc"))
+    return f"-{slot:02d}", opts
+
+
+def view_value(value):
+    """Normalize display keys only. Numeric zero is a known value."""
+    if isinstance(value, str):
+        value = norm(value)
+        if value in ("", "unknown"):
+            return None
+    return value
+
+
+def opportunities(report, opts):
+    """Select only display rows. Denominators and scores stay canonical."""
+    if not opts:
+        return report["rankings"]
+    require(opts["domain"] == report["domain"])
+    filters = opts.get("filters", {})
+    cutoff = date.fromisoformat(filters["as_of"]) if "as_of" in filters else None
+    market = report["market"]
+    metadata = {v["ref"]:v for v in report["gaps"]["vacancies"]}
+    facts = {ref:{} for ref in metadata}
+    for key in ("country","region","industry","role","experience"):
+        for value,group in market["dimensions"][key]["groups"].items():
+            label = view_value(value)
+            for ref in group["refs"]:
+                facts[ref].setdefault(key,set()).add("unknown" if label is None else label)
+            for field,items in group.get("conditions",{}).items():
+                if key == "country" and field in ("authorization","sponsorship"):
+                    for claim,item in items["groups"].items():
+                        for ref in item["refs"]:
+                            facts[ref][field] = {claim}
+    sort = opts.get("sort","score")
+    known, unknown = [], []
+    for job in report["rankings"]:
+        ref = job["ref"]
+        info = facts[ref]
+        published = view_value(metadata[ref]["published"])
+        comp = market["evidence"][ref]["compensation"]
+        kind = comp["classification"]
+        info.update(publication={"dated" if published else "unknown"},
+                    work_authorization={job["eligibility"]["work_authorization"]},
+                    compensation={"usable" if comp["included_in_statistics"] else kind})
+        if kind in ("missing","ambiguous","contradictory"):
+            info["compensation"].add("unknown")
+        if any(not info.get(key,{"unknown"}).intersection(values)
+               for key,values in filters.items() if isinstance(values,list)):
+            continue
+        if cutoff and (not published or not 0 <= (cutoff-date.fromisoformat(published)).days <= filters["max_days"]):
+            continue
+        if any(key in filters and (view_value(job[field]) is None or job[field] < filters[key])
+               for key,field in (("min_score","score"),("min_coverage","coverage"))):
+            continue
+        value = (published if sort=="published" else next(iter(info.get("region",())),None)
+                 if sort=="region" else job[sort])
+        value = view_value(value)
+        if value is None:
+            unknown.append(job)
+        else:
+            known.append((value,job))
+    known.sort(key=lambda pair:pair[1]["ref"])
+    known.sort(key=lambda pair:pair[0], reverse=opts.get("direction","desc")=="desc")
+    return [job for _,job in known] + sorted(unknown,key=lambda job:job["ref"])
+
+
+def render(report, opts=None):
     """Internal view of the Analyzer's own v1 object, never arbitrary parsed JSON."""
     require(report["schema"] == "synthetic.intelligence.v1")
     n, jobs, gaps, market = (report[k] for k in ("sample_size","rankings","gaps","market"))
@@ -110,15 +220,26 @@ def render(report):
         add(f'<p>First learning priority · {text(gaps["priorities"][0]["skill"])}</p>')
     add('</section><section id="s2"><h2>Ranked opportunities</h2>')
     add("<p>Expand a vacancy for scoring evidence. Location is available at country level only.</p>")
-    if not jobs:
+    visible = opportunities(report, opts)
+    if opts:
+        add(f'<p>Showing {len(visible)} of {n} · Sort: {text(opts.get("sort","score"))} '
+            f'{text(opts.get("direction","desc"))} · Unknown values last</p>')
+        criteria = " · ".join(f"{text(k.replace('_',' '))}: {names(v) if isinstance(v,list) else text(v)}"
+                              for k,v in sorted(opts.get("filters",{}).items()))
+        add(f'<p>List filters: {criteria or "None"}. All other sections use the full analytical sample.</p>')
+    if not visible:
         add("<p>No matching vacancies.</p>")
-    for j in jobs:
+    for j in visible:
         ref = j["ref"]
         evidence = market["evidence"][ref]
         comp = evidence["compensation"]
         add(f'''<details><summary><b>{text(j["score"])}/100</b> · {text(j["title"])} — {text(j["company"])}
         <br><small>{text(ref)} · {text(j["country"])} · Eligibility {text(j["eligibility"]["status"])}
         · Evidence coverage {text(j["coverage"])}% · Mandatory gaps: {names(j["mandatory_gaps"])}</small></summary>''')
+        if opts:
+            add(f'<p>Published: {text(by_ref[ref]["published"])} · Experience: {text(by_ref[ref]["experience"])} · '
+                f'Profile work authorization: {text(j["eligibility"]["work_authorization"])} · '
+                f'Advertised sponsorship (raw): {text(j["eligibility"]["sponsorship"])}</p>')
         add(table(("Component","Score / 100","Weight (%)"),((k,v,report["weights"][k]) for k,v in j["components"].items())))
         add(f'<p>Unknown components: {names(j["unknown"])} · Uncertainty: {names(j["uncertainty"])}</p>')
         add(f'<p>Skill evidence: {names([k+" — "+v["status"] for k,v in by_ref[ref]["skills"].items()])}</p>')
@@ -143,8 +264,9 @@ def render(report):
                 str(g["count"])+(" · small" if g["small_sample"] else ""),g["minimum"],
                 g["median"] if g["kind"]=="point" else f'{g["median_minimum"]} – {g["median_maximum"]}',g["maximum"])
                for g in pay["groups"])))
+    identity = "Synthetic profile slot "+text(opts["profile"]) if opts else "No candidate identifier in this report."
     add(f'''</section><section id="s6"><h2>Profile</h2><article>Synthetic candidate · {text(report["domain"])}
-    <p>No candidate identifier in this report.</p><p>Filters: {text(gaps["filters"])}</p></article></section>
+    <p>{identity}</p><p>Filters: {text(gaps["filters"])}</p></article></section>
     <section id="s7"><h2>Security &amp; data</h2><article><mark>Production disabled</mark>
     <p class="space">{text(gaps["freshness"])}</p><p>Conflicting listings excluded: {text(gaps["conflicting_listings"])}</p>
     <p>{text(report["schema"])} · Importer snapshot SHA-256</p><code>{text(report["snapshot_sha256"])}</code>
@@ -152,11 +274,11 @@ def render(report):
     return "".join(out).encode("utf-8")
 
 
-def publish(source, report, canonical):
+def publish(source, report, canonical, opts=None):
     # Compare bounded bytes before rendering. Never deserialize a supplied report.
     with checked(source).open("rb") as stream:
         require(stream.read(len(canonical)+1) == canonical)
-    data = render(report)
+    data = render(report, opts)
     directory = output_directory()
     flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
     fd = os.open(directory, flags)

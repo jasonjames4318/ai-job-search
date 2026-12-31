@@ -106,15 +106,19 @@ def main(*, gaps=False, market=False, integrated=False, dashboard=False):
         config = read_config(ROOT/"config/domains.json")
         jobs = imported(base/"imported.sqlite", config["snapshot_sha256"])
         if integrated:
-            filters = checked(base/"gap_filters.json")
-            report = intelligence(config, read_config(ROOT/"config/search/international.json"), jobs,
-                                  read_config(base/"profile.json"), read_config(filters) if filters.exists() else {})
+            from .dashboard import settings
+            geography = read_config(ROOT/"config/search/international.json")
+            suffix, opts = settings(base, config, geography)
+            profile = read_config(base/f"profile{suffix}.json")
+            require(not opts or (type(profile) is dict and opts["domain"] == profile["domain"]))
+            filters = checked(base/f"gap_filters{suffix}.json")
+            report = intelligence(config, geography, jobs, profile, read_config(filters) if filters.exists() else {})
             report["snapshot_sha256"] = config["snapshot_sha256"]
             data = encode(report)
-            target = checked(base/"intelligence.json")
+            target = checked(base/f"intelligence{suffix}.json")
             if dashboard:
                 from .dashboard import publish
-                publish(target, report, data)
+                publish(target, report, data, opts)
                 print("Synthetic dashboard saved offline")
                 return
         elif market:
