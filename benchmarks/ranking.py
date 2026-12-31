@@ -14,6 +14,7 @@ def main():
     parser = argparse.ArgumentParser()
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--gaps", action="store_true")
+    mode.add_argument("--intelligence", action="store_true")
     mode.add_argument("--market", action="store_true")
     parser.add_argument("count", type=int, choices=[100, 1000, 10000])
     args = parser.parse_args()
@@ -24,6 +25,9 @@ def main():
     if args.market:
         from apps.analyzer.market import summarize
         from tests.test_ranking import CONFIG, GEO
+    if args.intelligence:
+        from apps.analyzer.rank_demo import intelligence, overview, encode
+        from tests.test_ranking import CONFIG, GEO, PROFILE
     h = test_transfer.Transfer()
     h.setUp()
     try:
@@ -40,7 +44,13 @@ def main():
         jobs = imported(db,pin)
         loaded = perf_counter()
         cpu = process_time()
-        if args.market:
+        if args.intelligence:
+            report = intelligence(CONFIG, GEO, jobs, PROFILE | {"missing_skills":["PCB","GaN"]}, {})
+            report["snapshot_sha256"] = pin
+            encode(report)
+            overview(report)
+            results = report["rankings"]
+        elif args.market:
             report = summarize(CONFIG, GEO, jobs, {})
             results = report["evidence"]
         elif args.gaps:
@@ -48,11 +58,12 @@ def main():
             results = report["vacancies"]
         else:
             results = engine.rank(jobs)
-        elapsed = perf_counter()-loaded
+        end = perf_counter()
+        elapsed = end-loaded
         cpu = process_time()-cpu
         assert len(results) == n
-        name = "market" if args.market else "gaps" if args.gaps else "rank"
-        print(json.dumps({"jobs":n, "read_validate_s":round(loaded-begin,4), name+"_s":round(elapsed,4),
+        name = "intelligence" if args.intelligence else "market" if args.market else "gaps" if args.gaps else "rank"
+        print(json.dumps({"jobs":n, "total_s":round(end-begin,4), "read_validate_s":round(loaded-begin,4), name+"_s":round(elapsed,4),
                           name+"_cpu_s":round(cpu,4), "per_second":round(n/elapsed),
                           "process_peak_kib":resource.getrusage(resource.RUSAGE_SELF).ru_maxrss}))
     finally:

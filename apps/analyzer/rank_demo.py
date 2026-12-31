@@ -43,13 +43,76 @@ def imported(path, pin):
     return [row for row in latest.values() if row is not None]
 
 
-def main(*, gaps=False, market=False):
+def intelligence(config, geography, jobs, profile, filters):
+    """Compose the three engines over the same already validated historical rows."""
+    from .market import summarize as market_summary
+    from .gaps import summarize as gap_summary
+    require(type(profile) is dict)
+    engine = Matcher(config, ranking_fields(profile), geography)
+    domain = profile["domain"]
+    personal = gap_summary(engine, config["domains"][domain], jobs, filters, profile)
+    names = {"countries":"country", "roles":"role", "industries":"industry", "experience":"experience"}
+    selection = {names[k]:v for k,v in filters.items()}
+    sample = market_summary(config, geography, jobs, dict(selection, domain=[domain]))
+    evidence = sample["evidence"]
+    require(len(evidence) == sample["sample_size"] == personal["sample_size"]
+            and set(evidence) == {v["ref"] for v in personal["vacancies"]})
+    selected = []
+    for job in jobs:
+        ref = job["source"] + "/" + job["req"]
+        if ref in evidence:
+            require(evidence[ref]["listing"] == job["listing"])
+            # R3.1 compares simple annual amounts. Do not feed it a bare
+            # structured amount if R3.3 could not confirm a comparable point.
+            pay = evidence[ref]["compensation"]
+            comparable = (pay["classification"] == "point" and pay["period"] == "year"
+                          and pay["tax"] == pay["basis"] == "unspecified")
+            selected.append(job if comparable else dict(job, salary=None))
+    ranking = engine.rank(selected)
+    require(len(ranking) == len(evidence))
+    for row in ranking:
+        row["ref"] = row["source"] + "/" + row["req"]
+        pay = evidence[row["ref"]]["compensation"]
+        if row["salary"] is None and pay["classification"] != "missing":
+            row["uncertainty"].append("pay excluded from comparison: " + pay["classification"])
+    return dict(schema="synthetic.intelligence.v1", domain=domain, weights=engine.weights,
+                sample_size=len(ranking), rankings=ranking, gaps=personal, market=sample)
+
+
+def overview(report):
+    from .market import readable as market_text
+    from .gaps import readable as gap_text
+    lines = ["Personal suitability: " + ascii(report["domain"]), "Component weights: " + ascii(report["weights"])]
+    for row in report["rankings"][:5]:
+        lines.append(f"{ascii(row['ref'])} {ascii(row['title'])} score={row['score']} "
+                     f"coverage={row['coverage']}% eligibility={row['eligibility']['status']} "
+                     f"components={ascii(row['components'])} unknown={ascii(row['unknown'])} "
+                     f"uncertainty={ascii(row['uncertainty'])}")
+    lines.append(gap_text(dict(report["gaps"], vacancies=report["gaps"]["vacancies"][:5])))
+    lines.append("First five gaps by reference and top five rankings shown. Full details in intelligence.json.")
+    lines.append(market_text(report["market"]))
+    return "\n".join(lines)
+
+
+def ranking_fields(profile):
+    require(type(profile) is dict)
+    return {k:v for k,v in profile.items() if k not in ("missing_skills","proficiency")}
+
+
+def main(*, gaps=False, market=False, integrated=False):
     try:
         base = storage("analyzer", "analyzer")
         require(base.is_dir() and base.stat().st_mode & 0o077 == 0)
         config = read_config(ROOT/"config/domains.json")
         jobs = imported(base/"imported.sqlite", config["snapshot_sha256"])
-        if market:
+        if integrated:
+            filters = checked(base/"gap_filters.json")
+            report = intelligence(config, read_config(ROOT/"config/search/international.json"), jobs,
+                                  read_config(base/"profile.json"), read_config(filters) if filters.exists() else {})
+            report["snapshot_sha256"] = config["snapshot_sha256"]
+            data = encode(report)
+            target = checked(base/"intelligence.json")
+        elif market:
             from .market import readable, summarize
             filters = checked(base/"market_filters.json")
             report = summarize(config, read_config(ROOT/"config/search/international.json"), jobs,
@@ -60,8 +123,7 @@ def main(*, gaps=False, market=False):
             profile = read_config(base/"profile.json")
             ranking_profile = profile
             if gaps:
-                require(type(profile) is dict)
-                ranking_profile = {k:v for k,v in profile.items() if k not in ("missing_skills","proficiency")}
+                ranking_profile = ranking_fields(profile)
             matcher = Matcher(config, ranking_profile, read_config(ROOT/"config/search/international.json"))
             if gaps:
                 from .gaps import readable, summarize
@@ -76,6 +138,6 @@ def main(*, gaps=False, market=False):
                 target = checked(base/"ranking.json")
         with os.fdopen(os.open(target, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600), "wb") as stream:
             stream.write(data)
-        print(readable(report) if gaps or market else "Synthetic ranking saved offline")
+        print(overview(report) if integrated else readable(report) if gaps or market else "Synthetic ranking saved offline")
     except (ValueError, KeyError, TypeError, AttributeError, OSError, RecursionError, sqlite3.Error):
         raise SystemExit("Unsafe or invalid ranking inputs or output slot") from None

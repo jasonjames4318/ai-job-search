@@ -307,7 +307,7 @@ vacancies or caller-supplied pin is accepted. Run on a private console:
 
 This prints individual gaps and market summaries and exclusively creates
 gaps.json (0600). Keep console output private. Treat excerpts as untrusted
-data. Use a fresh slot for another profile or run. For gap mode only, the
+data. Use a fresh slot for another profile or run. For gap and integrated modes, the
 R3.1 profile may also declare these optional fields:
 
     "missing_skills": ["PCB","GaN"],
@@ -428,3 +428,28 @@ resolved mandatory or preferred demand and show descriptive pay groups only.
 Offline tests use tests.test_market. Run python3 -B -m benchmarks.ranking
 --market 100 or 1000 in the isolated harness. All production gates remain
 open, including dependency review of the expanded standard-library usage.
+
+## R3.4 integrated offline intelligence
+
+Use the R3.1 protected synthetic snapshot deployment and a fresh private
+Analyzer slot per run. Supply imported.sqlite, profile.json (including its
+domain and optional R3.2 fields) and optionally gap_filters.json as in R3.2.
+Only these shared filters apply. Separate market_filters.json is ignored.
+Run on the private console under the same offline supervisor:
+
+    /opt/python/bin/python3 -I -S -B /opt/roles/analyzer/launch.py --intelligence-demo
+
+The console previews five rankings and five gaps by reference. The exclusive
+0600 intelligence.json (synthetic.intelligence.v1) includes the snapshot
+digest, weights, full rankings, gaps and profile-independent market sample.
+Join by source/req within that snapshot. All three sections must agree on
+the selected references. Market evidence retains raw pay. Ranking only
+considers R3.3-confirmed annual points with unspecified tax and basis that
+R3.1 can compare. A missing ranking salary can mean excluded evidence.
+Keep the entire report and console private. Historical and selection-bias
+warnings apply. No live verification or production authorization is added.
+
+For one synthetic process per size use python3 -B -m benchmarks.ranking
+--intelligence 100 (or 1000 or 10000). Total time covers pinned reading
+through JSON and text rendering, excluding fixture setup and output I/O.
+Linux peak RSS includes signed fixture setup. This is not a VM memory bound.
