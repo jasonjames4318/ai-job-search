@@ -3,12 +3,12 @@ import sqlite3
 import stat
 
 from apps.runtime import checked, storage
-from apps.transfer.contracts import encode, require
+from apps.transfer.contracts import MODE, encode, require
 from .quarantine import reasons
 
 
 def database():
-    base = storage("analyzer", "analyzer") / "public-demo"
+    base = storage("analyzer", "analyzer") / ("public-"+MODE)
     checked(base)
     for suffix in ("-journal", "-wal", "-shm"):
         checked(base / ("jobs.sqlite" + suffix))

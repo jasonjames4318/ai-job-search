@@ -8,13 +8,13 @@ import tempfile
 from urllib.parse import urlsplit
 
 from apps.runtime import ROOT, checked, read_config, storage
-from apps.transfer.contracts import HOSTS, LIMIT, encode, require
+from apps.transfer.contracts import HOSTS, LIMIT, MODE, OPTIONAL, POLICIES, encode, require, utc, validate
 from tools.discovery.filtering import day, evaluate
 from tools.discovery.verification import canonical, employer
 from .adapters import SOURCES, adapt, decode, enrich, link
 from .export import batch, project
 
-DEMO = {"kind": "employer", "url": "https://" + HOSTS["Demo"], "employer_names": ["Synthetic Workshop"]}
+DEMO = {"kind": "employer", "url": "https://careers.example.invalid", "employer_names": ["Synthetic Workshop"]}
 
 
 def digest(obj):
@@ -82,7 +82,72 @@ def select(job, kind, cfg, countries, today, options):
     return row
 
 
+def acceptance(raw, today):
+    """Single manual sample. Bind each decision to its exact UTF-8 input line."""
+    require(MODE in ("fixture","public") and 0 < len(raw) <= LIMIT)
+    cfg, countries = settings(dict(countries=["IT","CH","DE","NL","AT"]))
+    lines = raw.splitlines()
+    require(1 <= len(lines) <= 1000)
+    outcomes, group, listings = [], {}, {}
+    for number, line in enumerate(lines,1):
+        try:
+            require(0 < len(line) <= 32768)
+            entry = decode(line)
+            require(type(entry) is dict and entry.get("mode") == MODE)
+            del entry["mode"]
+            require(set(entry) == {"source","req","company","title","country","location",
+                                    "listing","application","retrieved","published","deadline",
+                                    "description","salary"})
+            proof = sha256(line).hexdigest()
+            item = dict.fromkeys(OPTIONAL) | entry | dict(input_sha256=proof)
+            validate(item)
+            require(item["company"] == POLICIES[MODE][item["source"]][1])
+            require(all(len(item[k].encode()) <= 512 for k in ("title","company","location")))
+            require(utc(item["retrieved"]).date() <= today)
+            if item["salary"]:
+                require(item["salary"] in item["description"])
+        except (ValueError,TypeError,KeyError,OverflowError):
+            raise ValueError(f"line {number}: invalid schema, host, employer, date or evidence") from None
+        key = item["source"],item["req"]
+        listings.setdefault(item["listing"],set()).add(key)
+        group.setdefault(key,[]).append((number-1,item))
+        outcomes.append([number,proof,"review","unresolved"])
+    rows = []
+    for key, items in group.items():
+        # No winner for conflicting versions, even if an observation screens out.
+        versions = {encode({k:v for k,v in j.items() if k not in ("retrieved","input_sha256")})
+                    for _,j in items}
+        if len(versions)>1 or any(len(listings[j["listing"]])>1 for _,j in items):
+            for i,_ in items:
+                outcomes[i][3] = "conflicting identity or evidence"
+            continue
+        i,item = max(items,key=lambda pair: pair[1]["retrieved"])
+        for n,_ in items:
+            if n != i:
+                outcomes[n][2:] = ["duplicate",f"same as line {i+1}"]
+        job = dict(item,url=item["listing"],apply=item["application"],posted=item["published"],
+                   expires=item["deadline"])
+        if not item["application"] or not item["published"] or item["published"] > item["retrieved"][:10]:
+            outcomes[i][3] = "missing destination or uncertain date"
+            continue
+        row = select(job,"employer",cfg,countries,today,{})
+        if isinstance(row,str):
+            status = "review" if "integrity" in row or "invalid" in row else "excluded"
+            outcomes[i][2:] = [status,row]
+        elif row["status"] != "check fit" or not row["application"]:
+            outcomes[i][3] = row["status"] if row["application"] else "unsupported destination"
+        else:
+            record = project(row,source=item["source"],retrieved=item["retrieved"],
+                             description=item["description"])
+            record.update(input_sha256=item["input_sha256"],salary=item["salary"])
+            validate(record)
+            rows.append(record)
+            outcomes[i][3] = "pending import"
+    return batch(rows) if rows else b"", outcomes
+
+
 def replay(raw, options, today, previous):
+    require(MODE == "demo")
     cfg, countries = settings(options)
     require(raw.count(b"\n") <= 1000 and b"\r" not in raw.replace(b"\r\n", b"\n"))
     lines = raw.splitlines()

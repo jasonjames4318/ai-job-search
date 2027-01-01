@@ -1,4 +1,4 @@
-"""Synthetic jobs.v1 wire policy. No external schema resolution."""
+"""Offline jobs.v1 wire policy. No external schema resolution."""
 from datetime import datetime, date, timezone
 import json
 import re
@@ -6,16 +6,34 @@ import unicodedata
 from urllib.parse import urlsplit
 
 from apps.runtime import unique
+from apps.transfer import MODE
 
 LIMIT = 8 * 1024 ** 2
 META = 4096
-HOSTS = {"Demo": "careers.example.invalid"}
-FEED = "demo.jobs"
+# Separate reviewed direct-employer policies, never suffix or wildcard matches.
+POLICIES = {
+    "demo": {"Demo": ("careers.example.invalid", "Synthetic Workshop")},
+    "fixture": {"Fixture": ("fixture.example.invalid", "Synthetic Workshop")},
+    "public": {"Danfoss": ("jobs.danfoss.com", "Danfoss"),
+               "AVL": ("jobs.avl.com", "AVL"),
+               "ZF": ("jobs.zf.com", "ZF"),
+               "Hitachi": ("careers.hitachi.com", "Hitachi Global"),
+               "Schaeffler": ("jobs.schaeffler.com", "Schaeffler")},
+}
+HOSTS = {k:v[0] for k,v in POLICIES[MODE].items()}
+FEED = {"demo":"demo.jobs","fixture":"acceptance.fixture.jobs","public":"acceptance.public.jobs"}[MODE]
+LABEL = {"demo":"Synthetic demonstration", "fixture":"Synthetic test advertisements · Synthetic candidate",
+         "public":"Manually supplied public advertisements · Synthetic candidate"}[MODE]
+REPORT = "synthetic" if MODE == "demo" else "acceptance."+MODE
 SCHEMA = "jobs.v1"
 OPTIONAL = ("published", "deadline", "application", "skills", "experience",
             "language", "authorization", "sponsorship", "nationality", "relocation", "salary")
 REQUIRED = {"source", "req", "title", "company", "country", "location",
             "listing", "retrieved", "description"}
+
+
+if MODE != "demo":
+    REQUIRED.add("input_sha256")
 
 
 def require(ok):
@@ -97,6 +115,8 @@ def validate(row):
     require(row["source"] in HOSTS and row["country"] in
             "IT CH NL DE AT AU DK SE NO BE IE FI GB FR".split())
     require(re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", row["req"]))
+    if MODE != "demo":
+        require(re.fullmatch("[0-9a-f]{64}",row["input_sha256"]))
     utc(row["retrieved"])
     for k in ("published", "deadline"):
         if row[k] is not None:
@@ -104,6 +124,8 @@ def validate(row):
     for link in (row["listing"], row["application"]):
         if link is not None:
             require(link.isascii() and all(32 < ord(c) < 127 for c in link) and chr(92) not in link)
+            if MODE != "demo":
+                require(link.startswith("https://") and not re.search(r'[<>"#]|%(?![0-9A-Fa-f]{2})',link))
             u = urlsplit(link)
             require(u.scheme == "https" and u.netloc == HOSTS[row["source"]] and u.path.startswith("/"))
 

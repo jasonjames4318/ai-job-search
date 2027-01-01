@@ -5,7 +5,7 @@ import os
 import sqlite3
 
 from apps.runtime import ROOT, checked, read_config, storage
-from apps.transfer.contracts import FEED, LIMIT, encode, records, require
+from apps.transfer.contracts import MODE, REPORT, LABEL, FEED, LIMIT, encode, records, require
 from .quarantine import reasons
 from .ranking import Matcher
 
@@ -75,7 +75,13 @@ def intelligence(config, geography, jobs, profile, filters):
         pay = evidence[row["ref"]]["compensation"]
         if row["salary"] is None and pay["classification"] != "missing":
             row["uncertainty"].append("pay excluded from comparison: " + pay["classification"])
-    return dict(schema="synthetic.intelligence.v1", domain=domain, weights=engine.weights,
+    if MODE != "demo":
+        for job in selected:
+            entry = evidence[job["source"]+"/"+job["req"]]
+            entry.update(input_sha256=job["input_sha256"], published=job["published"])
+        for section in (personal,sample):
+            section["schema"] = section["schema"].replace("synthetic",REPORT,1)
+    return dict(schema=REPORT+".intelligence.v1", domain=domain, weights=engine.weights,
                 sample_size=len(ranking), rankings=ranking, gaps=personal, market=sample)
 
 
@@ -106,6 +112,7 @@ def report_path(base, suffix, versions):
 
 def main(*, gaps=False, market=False, integrated=False, dashboard=False, quiet=False):
     try:
+        require(MODE == "demo" or (integrated and quiet))
         base = storage("analyzer", "analyzer")
         require(base.is_dir() and base.stat().st_mode & 0o077 == 0)
         config = read_config(ROOT/"config/domains.json")
@@ -120,6 +127,8 @@ def main(*, gaps=False, market=False, integrated=False, dashboard=False, quiet=F
             filters = checked(base/f"gap_filters{suffix}.json")
             report = intelligence(config, geography, jobs, profile, read_config(filters) if filters.exists() else {})
             report["snapshot_sha256"] = config["snapshot_sha256"]
+            if MODE != "demo":
+                report.update(feed=FEED, data_label=LABEL, synthetic_candidate=True, production=False)
             data = encode(report)
             target = report_path(base,suffix,versions)
             if dashboard:

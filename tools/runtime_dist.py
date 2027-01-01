@@ -98,7 +98,7 @@ def directory(path):
             raise ValueError("linked or invalid directory")
 
 
-def contents(role):
+def contents(role, *, mode='demo', pin=None):
     result = {}
     for name in ROLES[role]:
         if name in ("launch.py", "tools/__init__.py"):
@@ -109,6 +109,19 @@ def contents(role):
         result[name] = project(name, source.read_bytes())
     if role == "collector":
         result["tools/__init__.py"] = b""
+    if mode not in ("demo","fixture","public") or (pin is not None and
+            (mode == "demo" or role != "analyzer" or len(pin) != 64 or
+             any(c not in "0123456789abcdef" for c in pin))):
+        raise ValueError("invalid acceptance build")
+    if mode != "demo":
+        result["apps/transfer/__init__.py"] = f"MODE = {mode!r}\n".encode()
+        if role == "analyzer":
+            import json
+            if pin is None:
+                raise ValueError("approved acceptance snapshot required")
+            config = json.loads(result["config/domains.json"])
+            config["snapshot_sha256"] = pin
+            result["config/domains.json"] = json.dumps(config,sort_keys=True).encode()
     template = ROOT / "tools/runtime_bootstrap.py"
     directory(template.parent)
     regular(template)
@@ -131,9 +144,9 @@ def contents(role):
     return result
 
 
-def verify(role, root):
+def verify(role, root, **policy):
     directory(root)
-    expected = contents(role)
+    expected = contents(role, **policy)
     dirs = {p for name in expected for p in Path(name).parents}
 
     def visit(folder):
@@ -152,18 +165,18 @@ def verify(role, root):
         raise ValueError("incomplete distribution")
 
 
-def build(role, root):
+def build(role, root, **policy):
     if root.name in ("", ".."):
         raise ValueError("new role directory required")
     directory(root.parent)
-    files = contents(role)
+    files = contents(role, **policy)
     root.mkdir(mode=0o700)
     for name, data in files.items():
         dest = root / name
         dest.parent.mkdir(parents=True, exist_ok=True)
         with dest.open("xb") as stream:
             stream.write(data)
-    verify(role, root)
+    verify(role, root, **policy)
 
 
 if __name__ == "__main__":

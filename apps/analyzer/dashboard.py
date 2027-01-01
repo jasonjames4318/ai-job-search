@@ -10,6 +10,7 @@ import re
 from pathlib import Path
 
 from apps.runtime import ROOT, checked, read_config
+from apps.transfer.contracts import LABEL, REPORT
 from .ranking import labels, norm
 from .market import TERMS
 from apps.transfer.contracts import encode, require
@@ -239,7 +240,7 @@ def opportunities(report, opts):
 
 def render(report, opts=None):
     """Internal view of the Analyzer's own v1 object, never arbitrary parsed JSON."""
-    require(report["schema"] == "synthetic.intelligence.v1")
+    require(report["schema"] == REPORT+".intelligence.v1")
     n, jobs, gaps, market = (report[k] for k in ("sample_size","rankings","gaps","market"))
     pay = market["compensation"]
     by_ref = {v["ref"]:v for v in gaps["vacancies"]}
@@ -249,12 +250,12 @@ def render(report, opts=None):
     out = [f"""<!doctype html><html lang="en"><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'sha256-{digest}'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Career intelligence · Synthetic demonstration</title><style>{CSS}</style></head>
+<title>Career intelligence · {text(LABEL)}</title><style>{CSS}</style></head>
 <body><aside><div class="brand"><b>▥</b> Career Atlas</div><nav>"""]
     add = out.append
     for i, label in enumerate(SECTIONS,1):
         add(f'<a href="#s{i}"><span>0{i}</span>{text(label)}</a>')
-    add('</nav></aside><main><header><span class="tag">SYNTHETIC DEMONSTRATION</span>'
+    add(f'</nav></aside><main><header><span class="tag">{text(LABEL.upper())}</span>'
         '<mark>Offline · Production disabled</mark></header>')
     add(f'<section id="s1"><h1>Job intelligence</h1><p>Domain · {text(report["domain"])} · Historical vacancies only</p>')
     eligible = Counter(j["eligibility"]["status"] for j in jobs)
