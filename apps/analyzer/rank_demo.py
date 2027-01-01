@@ -76,9 +76,25 @@ def intelligence(config, geography, jobs, profile, filters):
         if row["salary"] is None and pay["classification"] != "missing":
             row["uncertainty"].append("pay excluded from comparison: " + pay["classification"])
     if MODE != "demo":
+        by_ref = {r["ref"]:r for r in ranking}
         for job in selected:
-            entry = evidence[job["source"]+"/"+job["req"]]
+            ref = job["source"]+"/"+job["req"]
+            entry, row = evidence[ref], by_ref[ref]
             entry.update(input_sha256=job["input_sha256"], published=job["published"])
+            missing = [k for k in ("application","published","deadline","language","authorization",
+                                   "sponsorship","nationality") if not job[k]]
+            if len(row["years"]) != 1:
+                missing.append("experience threshold")
+            # Ranking sees comparable pay only. Check disclosure against the market evidence.
+            if entry["compensation"]["classification"] == "missing":
+                missing.append("salary")
+            if missing:
+                row["uncertainty"].append("Manual review: missing or uncertain " + ", ".join(missing))
+                if row["eligibility"]["status"] == "confirmed":
+                    row["eligibility"]["status"] = "unknown"
+            row.update(application_readiness="unverified" if job["application"] else "unavailable",
+                       freshness="dated observation" if job["published"] else "unknown",
+                       review_only=bool(missing) or row["eligibility"]["status"] == "unknown")
         for section in (personal,sample):
             section["schema"] = section["schema"].replace("synthetic",REPORT,1)
     return dict(schema=REPORT+".intelligence.v1", domain=domain, weights=engine.weights,

@@ -188,14 +188,15 @@ def run(mode, day):
         approve(mode,"Review and pin "+str(db),pin)
         role("analyzer",snapshot,pin=pin)
         report = base/"analyzer/.job-private/components/analyzer/intelligence.json"
-        evidence = json.loads(report.read_bytes())["market"]["evidence"]
-        analyzed = {v["input_sha256"] for v in evidence.values()}
+        result = json.loads(report.read_bytes())
+        evidence = result["market"]["evidence"]
+        analyzed = {evidence[j["ref"]]["input_sha256"]:j["review_only"] for j in result["rankings"]}
         pending = [row for row in ledger if row[3]=="pending import"]
         for row,flag in zip(pending,flags,strict=True):
             if flag:
                 row[2:] = ["quarantined",flag]
             elif row[1] in analyzed:
-                row[2:] = ["accepted","analyzed"]
+                row[2:] = ["accepted","analyzed for manual review" if analyzed[row[1]] else "analyzed"]
             else:
                 row[2:] = ["review","outside analysis sample"]
         check(sum(row[2]=="accepted" for row in ledger)==len(evidence),"Comparison mismatch.")

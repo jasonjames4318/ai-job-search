@@ -165,18 +165,26 @@ def acceptance(raw, today, *, normalizations=None):
                 outcomes[n][2:] = ["duplicate",f"same as line {i+1}"]
         job = dict(item,url=item["listing"],apply=item["application"],posted=item["published"],
                    expires=item["deadline"])
-        if not item["application"] or not item["published"] or item["published"] > item["retrieved"][:10]:
-            outcomes[i][3] = "missing destination or uncertain date"
+        if item["published"] and item["published"] > item["retrieved"][:10]:
+            outcomes[i][3] = "publication after collection"
             continue
         row = select(job,"employer",cfg,countries,today,{})
         if isinstance(row,str):
             status = "review" if "integrity" in row or "invalid" in row else "excluded"
             outcomes[i][2:] = [status,row]
-        elif row["status"] != "check fit" or not row["application"]:
-            outcomes[i][3] = row["status"] if row["application"] else "unsupported destination"
+        elif row["application"] != item["application"]:
+            outcomes[i][3] = "unsupported destination"
+        elif row["status"] not in {"check fit", "undated", "experience unclear", "preferred only",
+                                   "conditional", "negated", "multiple thresholds", "borderline"}:
+            outcomes[i][3] = row["status"]
         else:
             record = project(row,source=item["source"],retrieved=item["retrieved"],
                              description=item["description"])
+            # Keep raw evidence in description. Only pass a supported in-range
+            # threshold as structured experience, never an incidental year count.
+            if (row["min_years"] is None or row["range_end"] > cfg["max_years"]
+                    or row["experience_kind"] == "maximum"):
+                record["experience"] = None
             record.update(input_sha256=item["input_sha256"],salary=item["salary"])
             validate(record)
             rows.append(record)

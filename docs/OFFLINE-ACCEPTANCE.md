@@ -52,6 +52,7 @@ does not establish that a website or particular posting is authentic.
 |---|---|---|
 | Danfoss | Danfoss | jobs.danfoss.com |
 | AVL | AVL | jobs.avl.com |
+| AVL | AVL Software and Functions GmbH | jobs.avl.com |
 | ZF | ZF | jobs.zf.com |
 | Hitachi | Hitachi Global | careers.hitachi.com |
 | Hitachi | HITACHI VANTARA LLC | careers.hitachi.com |
@@ -96,6 +97,20 @@ offline terminal set RUN to that directory. Use an inert text viewer.
    Enter its approved digest at the second prompt. The restricted Analyzer
    is built with that pin and the fixed two-year synthetic Power Electronics
    profile. Fixture mode alone automates these two rehearsal decisions.
+
+## Incomplete observations
+
+Use explicit nulls for missing optional evidence. Supplied URLs and dates
+still undergo validation. A missing application URL leaves application
+readiness unavailable. A supplied destination remains unverified. Undated
+records count in the historical sample but never in dated counts or
+freshness-filtered results. Uncertain experience stays in the description
+for review without a scored threshold. Expired, stale and excessive
+mandatory experience exclusions still apply.
+
+In comparison.csv, accepted means included in analysis. The reason
+“analyzed for manual review” flags incomplete evidence or unknown eligibility.
+Neither a score nor inclusion confirms current availability or readiness.
 
 ## Review and disposal
 

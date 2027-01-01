@@ -63,7 +63,7 @@ class Acceptance(TestCase):
         with (base/"comparison.csv").open() as stream:
             ledger = list(csv.DictReader(stream))
         self.assertEqual([r["outcome"] for r in ledger],
-                         ["accepted","duplicate","excluded","review","review","review","quarantined"])
+                         ["accepted","duplicate","excluded","accepted","review","review","quarantined"])
         self.assertEqual([r["sha256"] for r in ledger],
                          [sha256(json.dumps(item).encode()).hexdigest() for item in rows])
         payload = (base/"media/records.json").read_bytes()
@@ -73,7 +73,7 @@ class Acceptance(TestCase):
         result = json.loads((base/"analyzer/.job-private/components/analyzer/intelligence.json").read_bytes())
         self.assertFalse(result["production"])
         self.assertTrue(result["synthetic_candidate"])
-        self.assertEqual(result["sample_size"],1)
+        self.assertEqual(result["sample_size"],2)
         evidence = result["market"]["evidence"]["Fixture/1"]
         self.assertEqual(evidence["input_sha256"],ledger[0]["sha256"])
         self.assertEqual(evidence["compensation"]["description"],SAMPLE["description"])
@@ -108,8 +108,51 @@ class Acceptance(TestCase):
             with self.assertRaises(ValueError):
                 runner.approve("public","fixture check","0"*64)
 
-    def test_no_transfer(self):
-        base = self.execute([fixture(1,application=None)])
+    def test_incomplete_analysis(self):
+        body = SAMPLE["description"]+" No sponsorship."
+        def complete(n, **changes):
+            return fixture(n,deadline="2026-04-15",description=body) | changes
+        unclear = body.replace("Requires 2 years of experience.", "5 years of experience preferred.")
+        sparse = body.split("Requires")[0] + " Independent testing of industrial power conversion hardware."
+        rows = [complete(10,application=None), complete(11,published=None),
+                complete(12,salary=None,description=body.replace(SAMPLE["salary"],"")),
+                complete(13,description=unclear),
+                fixture(14,description=sparse,salary=None,application=None,published=None),
+                fixture(15,description=body.replace("Requires 2","Requires 8"),published=None),
+                fixture(16,application=None,published="2025-01-01"),
+                fixture(17,published=None,deadline="2026-03-29"),
+                complete(18)]
+        base = self.execute(rows)
+        report = json.loads((base/"analyzer/.job-private/components/analyzer/intelligence.json").read_bytes())
+        jobs = {j["req"]:j for j in report["rankings"]}
+        self.assertEqual(set(jobs),{"10","11","12","13","14","18"})
+        self.assertEqual(report["gaps"]["dated"],4)
+        self.assertEqual(report["market"]["sample_size"],6)
+        self.assertEqual(jobs["10"]["application_readiness"],"unavailable")
+        self.assertEqual(jobs["11"]["freshness"],"unknown")
+        self.assertEqual(report["market"]["evidence"]["Fixture/12"]["compensation"]["classification"],"missing")
+        for key in ("13","14"):
+            self.assertEqual(jobs[key]["years"],[])
+            self.assertIsNone(jobs[key]["components"]["experience"])
+        for key in ("10","11","12","13","14"):
+            self.assertTrue(jobs[key]["review_only"])
+            self.assertEqual(jobs[key]["eligibility"]["status"],"unknown")
+        self.assertEqual(jobs["18"]["years"],[2])
+        self.assertFalse(jobs["18"]["review_only"])
+        self.assertEqual(jobs["18"]["eligibility"]["status"],"confirmed")
+        with (base/"comparison.csv").open() as stream:
+            ledger = list(csv.DictReader(stream))
+        self.assertEqual([r["outcome"] for r in ledger],["accepted"]*5+["excluded"]*3+["accepted"])
+        self.assertEqual(ledger[0]["reason"],"analyzed for manual review")
+        html = (base/"analyzer-data/dashboard.html").read_text()
+        for label in ("Application readiness: unavailable","Freshness: unknown","Manual review only"):
+            self.assertIn(label,html)
+
+    def test_missing_fields_do_not_bypass_validation(self):
+        for changes in (dict(application="javascript:alert(1)"),dict(company="Unknown"),
+                        dict(listing=None),dict(deadline="2026-02-31"),dict(description="bad"+chr(0x202e))):
+            self.execute([fixture(90,published=None,salary=None)|changes],success=False)
+        base = self.execute([fixture(1,application=None,published="2026-03-31")])
         self.assertFalse((base/"media").exists())
         self.assertIn("review",(base/"comparison.csv").read_text())
 
@@ -188,6 +231,8 @@ payload, ledger = run(raw)
 assert ledger[0] == [1,sha256(raw.splitlines()[0]).hexdigest(),"excluded","outside geographic scope"]
 assert run(encode(us))[0] == b""
 assert run(encode(dict(us,application=None,published=None)))[1][0][2:] == ledger[0][2:]
+partial = records(run(encode(dict(it,application=None,published=None)))[0])[0]
+assert partial["application"] is None and partial["published"] is None
 rows = records(payload)
 assert [(j["company"],j["country"]) for j in rows] == [(it["company"],"IT"),(old["company"],"DE")]
 assert run(raw.split(b'\\n',1)[1])[0] == payload

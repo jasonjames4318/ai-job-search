@@ -297,6 +297,10 @@ def render(report, opts=None):
             f'<p>Pay excerpts: {names(comp["excerpts"])}</p>'
             f'<p>Source: <code>{text(evidence["listing"])}</code><br>'
             f'Application: <code>{text(evidence["application"])}</code></p>')
+        if "review_only" in j:
+            label = "Manual review only" if j["review_only"] else "Screened observation"
+            add(f'<p>{label} · Application readiness: {text(j["application_readiness"])} · '
+                f'Freshness: {text(j["freshness"])}</p>')
         if opts:
             add(f'<p>Published: {text(by_ref[ref]["published"])} · Experience: {text(by_ref[ref]["experience"])} · '
                 f'Profile work authorization: {text(j["eligibility"]["work_authorization"])} · '

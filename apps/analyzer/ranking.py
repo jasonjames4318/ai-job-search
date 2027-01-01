@@ -1,7 +1,7 @@
 """Offline synthetic matching. No executable expressions in settings or source data."""
 import re
 import unicodedata
-from apps.transfer.contracts import require
+from apps.transfer.contracts import MODE, require
 
 PARTS = {"skills", "experience", "role", "industry", "development", "compensation"}
 FIELDS = {"titles", "keywords", "skills", "industries", "responsibilities", "qualifications", "exclusions"}
@@ -249,7 +249,9 @@ class Matcher:
             evidence[s] = dict(match=match, via=related if match == "transferable" else [],
                                demand="not_required" if demand == "negative" else demand,
                                qualifiers=sorted(tags), weight=w, excerpts=quotes)
-        experience_text = body+" "+norm(job["experience"] or "")
+        experience_text = norm(job["experience"] or "")
+        if MODE == "demo":
+            experience_text = body+" "+experience_text
         years = sorted({int(n) for n in self.years.findall(experience_text)})
         issues = []
         if conflicts:
