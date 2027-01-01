@@ -1,7 +1,7 @@
 """Conservative demo rules. Reasons are fixed codes, never input text."""
 import re
 import unicodedata
-from apps.transfer.contracts import MODE, POLICIES
+from apps.transfer.contracts import approved_employer
 
 
 def reasons(row):
@@ -11,7 +11,7 @@ def reasons(row):
     if re.search(r"ignore.{0,60}instructions|system prompt|run (this |the )?command|"
                  r"powershell|javascript:|__import__|\$\(|<[^>]+>|^\s*[=+@-]", content, re.M):
         flags.append("active-content")
-    if row["company"] != POLICIES[MODE][row["source"]][1]:
+    if not approved_employer(row):
         flags.append("identity")
     if row["published"] and (row["published"] > row["retrieved"][:10] or
                              row["deadline"] and row["deadline"] < row["published"]):

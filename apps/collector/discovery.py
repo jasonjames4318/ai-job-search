@@ -8,7 +8,8 @@ import tempfile
 from urllib.parse import urlsplit
 
 from apps.runtime import ROOT, checked, read_config, storage
-from apps.transfer.contracts import HOSTS, LIMIT, MODE, OPTIONAL, POLICIES, encode, require, utc, validate
+from apps.transfer.contracts import (HOSTS, LIMIT, MODE, OPTIONAL, approved_employer,
+                                     encode, require, utc, validate, validate_fields)
 from tools.discovery.filtering import day, evaluate
 from tools.discovery.verification import canonical, employer
 from .adapters import SOURCES, adapt, decode, enrich, link
@@ -82,6 +83,20 @@ def select(job, kind, cfg, countries, today, options):
     return row
 
 
+# Assigned ISO 3166-1 alpha-2 codes for intake only. Never a transfer policy.
+INTAKE_CODES = frozenset("""
+AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ
+BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM
+DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS
+GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN
+KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ
+MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM
+PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV
+SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI
+VN VU WF WS YE YT ZA ZM ZW
+""".split())
+
+
 def acceptance(raw, today):
     """Single manual sample. Bind each decision to its exact UTF-8 input line."""
     require(MODE in ("fixture","public") and 0 < len(raw) <= LIMIT)
@@ -100,26 +115,38 @@ def acceptance(raw, today):
                                     "description","salary"})
             proof = sha256(line).hexdigest()
             item = dict.fromkeys(OPTIONAL) | entry | dict(input_sha256=proof)
-            validate(item)
-            require(item["company"] == POLICIES[MODE][item["source"]][1])
+            if MODE == "public":
+                validate_fields(item)
+                require(item["country"] in INTAKE_CODES)
+            else:
+                validate(item)
+            require(approved_employer(item))
             require(all(len(item[k].encode()) <= 512 for k in ("title","company","location")))
             require(utc(item["retrieved"]).date() <= today)
             if item["salary"]:
                 require(item["salary"] in item["description"])
         except (ValueError,TypeError,KeyError,OverflowError):
-            raise ValueError(f"line {number}: invalid schema, host, employer, date or evidence") from None
+            raise ValueError(f"line {number}: invalid schema, host, employer, country, date or evidence") from None
         key = item["source"],item["req"]
         listings.setdefault(item["listing"],set()).add(key)
         group.setdefault(key,[]).append((number-1,item))
         outcomes.append([number,proof,"review","unresolved"])
     rows = []
     for key, items in group.items():
+        # Keep all evidence in conflict checks, including excluded observations.
+        if MODE == "public":
+            for index, observation in items:
+                if observation["country"] not in countries:
+                    outcomes[index][2:] = ["excluded","outside geographic scope"]
+            if all(outcomes[index][2] == "excluded" for index,_ in items):
+                continue
         # No winner for conflicting versions, even if an observation screens out.
         versions = {encode({k:v for k,v in j.items() if k not in ("retrieved","input_sha256")})
                     for _,j in items}
         if len(versions)>1 or any(len(listings[j["listing"]])>1 for _,j in items):
             for i,_ in items:
-                outcomes[i][3] = "conflicting identity or evidence"
+                if outcomes[i][2] == "review":
+                    outcomes[i][3] = "conflicting identity or evidence"
             continue
         i,item = max(items,key=lambda pair: pair[1]["retrieved"])
         for n,_ in items:

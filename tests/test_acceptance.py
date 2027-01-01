@@ -134,3 +134,74 @@ class Acceptance(TestCase):
         self.assertEqual(len(list((base/"analyzer-data").iterdir())),1)
         self.assertEqual(set(runtime_dist.contents("validator",mode="fixture")),
                          set(runtime_dist.ROLES["validator"]))
+
+    def test_public_identity_and_country(self):
+        # Synthetic observations only. Stop at the unsigned Collector boundary.
+        d = test_runtime_dist.Distributions()
+        d.setUp()
+        self.addCleanup(d.doCleanups)
+        root = d.base/"collector"
+        (d.base/"collector-data").mkdir()
+        runtime_dist.build("collector",root,mode="public")
+        def hitachi(n, country):
+            url = f"https://careers.hitachi.com/synthetic/{n}"
+            return fixture(n,mode="public",source="Hitachi",company="HITACHI VANTARA LLC",
+                           country=country,location="Synthetic test site",
+                           listing=url,application=url+"/apply")
+        us, it = hitachi(81,"US"), hitachi(82,"IT")
+        old = hitachi(83,"DE") | {"company":"Hitachi Global"}
+        excluded = self.execute([us],mode="public")
+        self.assertFalse((excluded/"media").exists())
+        self.assertEqual((excluded/"ads.jsonl").read_bytes(),json.dumps(us).encode()+b"\n")
+        with (excluded/"comparison.csv").open() as stream:
+            entry, = csv.DictReader(stream)
+        self.assertEqual(entry,dict(mode="public",line="1",sha256=sha256(json.dumps(us).encode()).hexdigest(),
+                                    outcome="excluded",reason="outside geographic scope"))
+        work = d.base/"collector-data"
+        (work/"input").write_bytes(b"\n".join(json.dumps(j).encode() for j in (us,it,old)))
+        d.child(root, """
+from apps.collector.discovery import acceptance
+from apps.transfer.contracts import records, encode
+from datetime import date
+from hashlib import sha256
+import json
+raw = Path("input").read_bytes()
+us, it, old = map(json.loads,raw.splitlines())
+def run(data):
+    return acceptance(data,date(2026,3,30))
+payload, ledger = run(raw)
+assert ledger[0] == [1,sha256(raw.splitlines()[0]).hexdigest(),"excluded","outside geographic scope"]
+assert run(encode(us))[0] == b""
+assert run(encode(dict(us,application=None,published=None)))[1][0][2:] == ledger[0][2:]
+rows = records(payload)
+assert [(j["company"],j["country"]) for j in rows] == [(it["company"],"IT"),(old["company"],"DE")]
+assert run(raw.split(b'\\n',1)[1])[0] == payload
+for bad in [dict(us,country=c) for c in ("ZZ","XX","us","USA","UK"," US")] + [
+    dict(us,company="Hitachi Vantara LLC"),dict(us,company="HITACHI VANTARA LLC "),
+    dict(us,company="Unapproved"),dict(us,listing="https://careers.hitachi.com.invalid/test"),
+    dict(us,source="ZF",listing="https://jobs.zf.com/test",application=None)]:
+    try: run(encode(bad))
+    except ValueError: pass
+    else: raise AssertionError("invalid intake accepted")
+try: records(encode({"records":[dict(rows[0],country="US")]}))
+except ValueError: pass
+else: raise AssertionError("transfer scope widened")
+for pair in ((us,dict(us,country="IT")),(dict(us,country="IT"),us)):
+    data, outcomes = run(b'\\n'.join(map(encode,pair)))
+    assert not data and sorted(row[2] for row in outcomes)==["excluded","review"]
+Path("payload").write_bytes(payload)
+""")
+        importer = d.base/"importer"
+        (d.base/"importer-data").mkdir()
+        runtime_dist.build("importer",importer,mode="public")
+        d.child(importer, """
+from apps.analyzer.quarantine import reasons
+from apps.transfer.contracts import records
+rows = records((root.parent/"collector-data/payload").read_bytes())
+assert not any(map(reasons,rows))
+assert "identity" in reasons(dict(rows[0],company="Unknown"))
+""")
+
+    def test_public_exception_not_available_to_fixtures(self):
+        self.execute([fixture(1,country="US")],success=False)
+        self.execute([fixture(1,company="HITACHI VANTARA LLC")],success=False)

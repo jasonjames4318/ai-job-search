@@ -54,7 +54,16 @@ does not establish that a website or particular posting is authentic.
 | AVL | AVL | jobs.avl.com |
 | ZF | ZF | jobs.zf.com |
 | Hitachi | Hitachi Global | careers.hitachi.com |
+| Hitachi | HITACHI VANTARA LLC | careers.hitachi.com |
 | Schaeffler | Schaeffler | jobs.schaeffler.com |
+
+Keep the advertised legal name exactly as listed, including case. Public
+intake requires an assigned uppercase ISO 3166-1 alpha-2 code. Outside IT,
+CH, DE, NL and AT, the original line stays in ads.jsonl and comparison.csv
+records its number and digest as excluded for outside geographic scope.
+Those rows cannot enter the signed payload. Conflicting evidence can still
+hold a related in-scope observation for review. The 14-country transfer
+policy and demo and fixture restrictions are unchanged.
 
 Do not change employer names, destinations or evidence to fit these rules.
 External ATS destinations, unlisted employers and unsupported identifiers

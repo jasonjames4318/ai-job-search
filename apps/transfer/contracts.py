@@ -17,7 +17,7 @@ POLICIES = {
     "public": {"Danfoss": ("jobs.danfoss.com", "Danfoss"),
                "AVL": ("jobs.avl.com", "AVL"),
                "ZF": ("jobs.zf.com", "ZF"),
-               "Hitachi": ("careers.hitachi.com", "Hitachi Global"),
+               "Hitachi": ("careers.hitachi.com", "Hitachi Global", "HITACHI VANTARA LLC"),
                "Schaeffler": ("jobs.schaeffler.com", "Schaeffler")},
 }
 HOSTS = {k:v[0] for k,v in POLICIES[MODE].items()}
@@ -100,7 +100,13 @@ def text(s, limit):
     require(all(c in "\n\r\t" or unicodedata.category(c) not in ("Cc", "Cf", "Cs") for c in s))
 
 
-def validate(row):
+def approved_employer(row):
+    # Policy tuples contain one exact host followed by exact employer names.
+    return row["company"] in POLICIES[MODE][row["source"]][1:]
+
+
+def validate_fields(row):
+    """Common shape, provenance and URL checks. Caller must enforce geography."""
     require(type(row) is dict and set(row) == REQUIRED.union(OPTIONAL))
     require(len(encode(row)) <= 65536)
     for k, v in row.items():
@@ -112,8 +118,7 @@ def validate(row):
                 text(skill, 128)
         else:
             text(v, 16384 if k == "description" else 2048)
-    require(row["source"] in HOSTS and row["country"] in
-            "IT CH NL DE AT AU DK SE NO BE IE FI GB FR".split())
+    require(row["source"] in HOSTS)
     require(re.fullmatch(r"[A-Za-z0-9_.-]{1,128}", row["req"]))
     if MODE != "demo":
         require(re.fullmatch("[0-9a-f]{64}",row["input_sha256"]))
@@ -128,6 +133,11 @@ def validate(row):
                 require(link.startswith("https://") and not re.search(r'[<>"#]|%(?![0-9A-Fa-f]{2})',link))
             u = urlsplit(link)
             require(u.scheme == "https" and u.netloc == HOSTS[row["source"]] and u.path.startswith("/"))
+
+
+def validate(row):
+    validate_fields(row)
+    require(row["country"] in "IT CH NL DE AT AU DK SE NO BE IE FI GB FR".split())
 
 
 def records(raw):
