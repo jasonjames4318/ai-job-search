@@ -33,6 +33,29 @@ def examples():
 
 
 class Market(TestCase):
+    def test_compensation_context_and_distant_conditions(self):
+        raw = "EUR 42000 annually gross base"
+        duty = "Design power converters for industrial drives. " * 12
+        cases = [
+            (duty+"Salary "+raw+". "+duty, "point"),
+            ("Salary "+raw+". "+duty+"Depending on experience.", "conditional"),
+            ("Salary "+raw+". "+duty+"EUR 43000 annually.", "contradictory"),
+            ("Salary "+raw+". "+duty+"EUR 42000 annually net total.", "contradictory"),
+            (duty+"Salary up to "+raw, "upper_bound"),
+            (duty+"Salary at least "+raw, "lower_bound"),
+            (duty+"Salary "+raw+". "+"Unrecognized. "*40, "ambiguous"),
+            (duty, "ambiguous"),
+        ]
+        rows,_,_ = snapshot(self,[vacancy(i,salary=raw,description=desc)
+                                  for i,(desc,_) in enumerate(cases)])
+        result = market(rows)
+        for i,(desc,kind) in enumerate(cases):
+            pay = result["evidence"][f"Demo/{i}"]["compensation"]
+            self.assertEqual(pay["description"],desc)
+            self.assertEqual(pay["classification"],kind)
+            self.assertEqual(pay["included_in_statistics"],kind=="point")
+        self.assertEqual(result["compensation"]["usable"]["count"],1)
+
     def test_compensation_selection_warning(self):
         rows,_,_ = snapshot(self,examples())
         report = market(rows)

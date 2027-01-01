@@ -99,6 +99,11 @@ def ranking_fields(profile):
     return {k:v for k,v in profile.items() if k not in ("missing_skills","proficiency")}
 
 
+def report_path(base, suffix, versions):
+    revision = "-" + versions[suffix] if versions else ""
+    return checked(base/f"intelligence{suffix}{revision}.json")
+
+
 def main(*, gaps=False, market=False, integrated=False, dashboard=False, quiet=False):
     try:
         base = storage("analyzer", "analyzer")
@@ -108,7 +113,7 @@ def main(*, gaps=False, market=False, integrated=False, dashboard=False, quiet=F
         if integrated:
             from .dashboard import configuration
             geography = read_config(ROOT/"config/search/international.json")
-            suffix, opts, _, profile = configuration(base, config, geography)
+            suffix, opts, versions, profile = configuration(base, config, geography)
             if profile is None:
                 profile = read_config(base/f"profile{suffix}.json")
             require(not opts or (type(profile) is dict and opts["domain"] == profile["domain"]))
@@ -116,13 +121,13 @@ def main(*, gaps=False, market=False, integrated=False, dashboard=False, quiet=F
             report = intelligence(config, geography, jobs, profile, read_config(filters) if filters.exists() else {})
             report["snapshot_sha256"] = config["snapshot_sha256"]
             data = encode(report)
-            target = checked(base/f"intelligence{suffix}.json")
+            target = report_path(base,suffix,versions)
             if dashboard:
                 from .dashboard import publish
-                publish(target, report, data, opts)
+                name = publish(target, report, data, opts)
                 if not quiet:
-                    print("Synthetic dashboard saved offline")
-                return
+                    print("Synthetic dashboard saved offline",name)
+                return name
         elif market:
             from .market import readable, summarize
             filters = checked(base/"market_filters.json")

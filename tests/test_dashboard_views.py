@@ -36,6 +36,27 @@ class Views(TestCase):
         path.write_text(json.dumps(dict(profile=1,domain="power") | changes))
         return settings(self.base,CONFIG,GEO)[1]
 
+    def test_explicit_cities_and_list_preferences(self):
+        original = encode(self.data)
+        opts = self.options(filters=dict(city=[" MILANO "]))
+        self.assertEqual([j["req"] for j in opportunities(self.data,opts)],["1"])
+        html = render(self.data,opts)
+        self.assertIn(b"City: Milano",html)
+        self.assertIn(b"Advertised pay: EUR 50000 annually",html)
+        self.assertIn(b"Showing 1 of 4",html)
+        self.assertIn(b"Source: <code>",html)
+        self.assertNotIn(b'href="https:',html)
+        opts = self.options(filters=dict(prefer=["country:gb","city:milano"]))
+        self.assertEqual([j["req"] for j in opportunities(self.data,opts)][:2],["4","1"])
+        self.assertEqual(encode(self.data),original)
+        with self.assertRaises(ValueError):
+            self.options(filters=dict(prefer=["country:XX"]))
+        opts = self.options(filters=dict(city=["unknown"]))
+        self.assertEqual(len(opportunities(self.data,opts)),3)
+        item = self.data["market"]["evidence"]["Demo/1"]
+        item["application"] = "<img src=x>"
+        self.assertIn(b"&lt;img src=x&gt;",render(self.data))
+
     def test_intersection_and_denominators(self):
         original = encode(self.data)
         filters = dict(country=["IT","DE"],region=["Lombardy"],role=["Power Electronics Engineer"],

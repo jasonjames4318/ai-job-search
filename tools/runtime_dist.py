@@ -36,7 +36,7 @@ INPUTS = {
     "tools/discovery/identity.py": ("tools/job_key.py", "461dd8c0fa5672095aedbca381b34dcfb8fafad09be0101df01d96fe1e473574"),
     "tools/discovery/content.py": ("tools/posting_guard.py", "d08e35bd4d6e9750ea243c15c31ba59dfc8d3880948b971fc956b2359f3e8835"),
     "tools/discovery/robots_policy.py": ("tools/robots_check.py", "2348aa5a852fc24050811c57b72cfa87eac83e90579bf93e942371663341c7a3"),
-    "tools/discovery/filtering.py": ("tools/discovery/filtering.py", "aa069189a94e3f3c3b15cd5060d5cb4bb3c0f9817bef5a460afa717b482c496a"),
+    "tools/discovery/filtering.py": ("tools/discovery/filtering.py", "b12a7b4170378b083f857a21715c9fb883e5ba817a3d1bd834f236d9f281a40d"),
     "tools/discover_jobs.py": ("tools/discover_jobs.py", "fbb177a7532aa42aca166b7cc63c301a48ff0473e7b152f49d0f86d1ffe30ed8"),
 }
 

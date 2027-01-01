@@ -127,7 +127,7 @@ def validate_settings(opts, config, geography):
     require(type(slot) is int and 1 <= slot <= 99 and type(domain) is str and domain in config["domains"])
     filters = opts.get("filters", {})
     require(type(filters) is dict and filters.keys() <= {
-        "country","industry","role","experience","region","authorization","sponsorship",
+        "country","industry","role","experience","region","city","prefer","authorization","sponsorship",
         "work_authorization","compensation","min_score","min_coverage","as_of","max_days","publication"})
     for key in ("min_score","min_coverage","max_days"):
         if key in filters:
@@ -144,14 +144,23 @@ def validate_settings(opts, config, geography):
         "work_authorization":{"confirmed","ineligible"},
         "compensation":{"usable","upper_bound","lower_bound","conditional","ambiguous","contradictory","missing"}
     }
-    for key in (*allowed,"region","sponsorship","authorization"):
+    for key in (*allowed,"region","city","sponsorship","authorization"):
         if key in filters:
             values = labels(filters[key])
             if key in TERMS:
                 require(all(re.fullmatch(TERMS[key], word) for word in values-{"unknown"}))
-            elif key != "region":
+            elif key not in ("region","city"):
                 require(values <= allowed[key] | {"unknown"})
             filters[key] = sorted(values)
+    if "prefer" in filters:
+        labels(filters["prefer"])
+        filters["prefer"] = [norm(item) for item in filters["prefer"]]
+        for item in filters["prefer"]:
+            field, _, value = item.partition(":")
+            require(field in ("city","region","country") and view_value(value)
+                    and value == value.strip() and ":" not in value)
+            if field == "country":
+                require(value in allowed["country"])
     require(not ("max_days" in filters and "unknown" in filters.get("publication",[])))
     require(opts.get("sort","score") in ("score","coverage","published","country","region","title","company"))
     require(opts.get("direction","desc") in ("asc","desc"))
@@ -192,6 +201,7 @@ def opportunities(report, opts):
     for job in report["rankings"]:
         ref = job["ref"]
         info = facts[ref]
+        info["city"] = {view_value(market["evidence"][ref].get("city")) or "unknown"}
         published = view_value(metadata[ref]["published"])
         comp = market["evidence"][ref]["compensation"]
         kind = comp["classification"]
@@ -201,7 +211,7 @@ def opportunities(report, opts):
         if kind in ("missing","ambiguous","contradictory"):
             info["compensation"].add("unknown")
         if any(not info.get(key,{"unknown"}).intersection(values)
-               for key,values in filters.items() if isinstance(values,list)):
+               for key,values in filters.items() if key != "prefer" and isinstance(values,list)):
             continue
         if cutoff and (not published or not 0 <= (cutoff-date.fromisoformat(published)).days <= filters["max_days"]):
             continue
@@ -217,6 +227,13 @@ def opportunities(report, opts):
             known.append((value,job))
     known.sort(key=lambda pair:pair[1]["ref"])
     known.sort(key=lambda pair:pair[0], reverse=opts.get("direction","desc")=="desc")
+    preferences = [item.split(":",1) for item in filters.get("prefer",[])]
+    if preferences:
+        def priority(pair):
+            info = facts[pair[1]["ref"]]
+            return next((i for i,(field,value) in enumerate(preferences)
+                         if value in info.get(field,())),len(preferences))
+        known.sort(key=priority)
     return [job for _,job in known] + sorted(unknown,key=lambda job:job["ref"])
 
 
@@ -255,10 +272,12 @@ def render(report, opts=None):
     if gaps["priorities"]:
         add(f'<p>First learning priority · {text(gaps["priorities"][0]["skill"])}</p>')
     add('</section><section id="s2"><h2>Ranked opportunities</h2>')
-    add("<p>Expand a vacancy for scoring evidence. Location is available at country level only.</p>")
+    add("<p>Expand a vacancy for scoring evidence. Full sample statistics above include vacancies hidden by list filters.</p>")
     visible = opportunities(report, opts)
+    if not opts:
+        add(f'<p>Showing {len(visible)} of {n}</p>')
     if opts:
-        add(f'<p>Showing {len(visible)} of {n} · Sort: {text(opts.get("sort","score"))} '
+        add(f'<p>Showing {len(visible)} of {n} · Geographic preferences first when set · Sort: {text(opts.get("sort","score"))} '
             f'{text(opts.get("direction","desc"))} · Unknown values last</p>')
         criteria = " · ".join(f"{text(k.replace('_',' '))}: {names(v) if isinstance(v,list) else text(v)}"
                               for k,v in sorted(opts.get("filters",{}).items()))
@@ -270,8 +289,13 @@ def render(report, opts=None):
         evidence = market["evidence"][ref]
         comp = evidence["compensation"]
         add(f'''<details><summary><b>{text(j["score"])}/100</b> · {text(j["title"])} — {text(j["company"])}
-        <br><small>{text(ref)} · {text(j["country"])} · Eligibility {text(j["eligibility"]["status"])}
+        <br><small>{text(ref)} · City: {text(evidence["city"])} · Region: {text(evidence["region"])} · {text(j["country"])} · Eligibility {text(j["eligibility"]["status"])}
         · Evidence coverage {text(j["coverage"])}% · Mandatory gaps: {names(j["mandatory_gaps"])}</small></summary>''')
+        add(f'<p>Advertised pay: {text(comp["structured"])} · {text(comp["classification"])} · '
+            f'Review reasons: {names(comp["manual_review"])}</p>'
+            f'<p>Pay excerpts: {names(comp["excerpts"])}</p>'
+            f'<p>Source: <code>{text(evidence["listing"])}</code><br>'
+            f'Application: <code>{text(evidence["application"])}</code></p>')
         if opts:
             add(f'<p>Published: {text(by_ref[ref]["published"])} · Experience: {text(by_ref[ref]["experience"])} · '
                 f'Profile work authorization: {text(j["eligibility"]["work_authorization"])} · '
@@ -279,7 +303,8 @@ def render(report, opts=None):
         add(table(("Component","Score / 100","Weight (%)"),((k,v,report["weights"][k]) for k,v in j["components"].items())))
         add(f'<p>Unknown components: {names(j["unknown"])} · Uncertainty: {names(j["uncertainty"])}</p>')
         add(f'<p>Skill evidence: {names([k+" — "+v["status"] for k,v in by_ref[ref]["skills"].items()])}</p>')
-        add(f'<p>Pay: {text(comp["classification"])} · Review reasons: {names(comp["manual_review"])}</p>')
+        if comp["manual_review"] or (not comp["structured"] and comp["classification"] != "missing"):
+            add(f'<p>Original description for review: {text(comp["description"])}</p>')
         add(f'<p>Collected {text(evidence["retrieved"])} · Current verification {text(evidence["current_verification"])}</p></details>')
     add('</section><section id="s3"><h2>Skill development</h2><h3>Learning priorities</h3>')
     add(table(("Skill","Priority / 100","Supporting vacancies"),((p["skill"],p["score"],len(p["vacancies"])) for p in gaps["priorities"])))
@@ -321,10 +346,29 @@ def publish(source, report, canonical, opts=None):
     try:
         info = os.fstat(fd)
         require(os.path.samestat(info, Path.cwd().stat()) and info.st_uid == os.geteuid()
-                and stat.S_IMODE(info.st_mode) == 0o700 and not os.listdir(fd))
+                and stat.S_IMODE(info.st_mode) == 0o700)
+        last = 0
+        for entry in os.listdir(fd):
+            match = re.fullmatch(r"dashboard(?:-([0-9]{6}))?\.html", entry)
+            item = os.stat(entry,dir_fd=fd,follow_symlinks=False)
+            require(match and stat.S_ISREG(item.st_mode) and item.st_uid == os.geteuid()
+                    and item.st_nlink == 1 and stat.S_IMODE(item.st_mode) == 0o600)
+            last = max(last,int(match[1] or "1"))
+        require(last < 999999)
+        name = f"dashboard-{last+1:06d}.html" if last else "dashboard.html"
+        pending = ".pending-"+os.urandom(16).hex()
         mode = os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW
-        with os.fdopen(os.open("dashboard.html", mode, 0o600, dir_fd=fd), "wb") as stream:
-            stream.write(data)
+        tmp = os.open(pending,mode,0o600,dir_fd=fd)
+        try:
+            with os.fdopen(tmp,"wb") as stream:
+                stream.write(data)
+                stream.flush()
+                os.fsync(stream.fileno())
+            os.link(pending,name,src_dir_fd=fd,dst_dir_fd=fd,follow_symlinks=False)
+        finally:
+            os.unlink(pending,dir_fd=fd)
+        os.fsync(fd)
+        return name
     finally:
         os.close(fd)
 

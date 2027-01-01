@@ -198,7 +198,6 @@ class SealedPanel(TestCase):
         output = d.base/"analyzer-data"
         output.chmod(0o700)
         target = output/"dashboard.html"
-        source = slot/"intelligence-01.json"
         db = slot/"imported.sqlite"
         gui = "sys.argv=['demo','--panel-demo'];runpy.run_module('apps.analyzer',run_name='__main__')"
         d.child(root,gui,1)  # No local display in the restricted harness.
@@ -206,6 +205,8 @@ class SealedPanel(TestCase):
         d.child(root,"import tkinter, tkinter.ttk; print(tkinter.Tcl().call('info','patchlevel'))")
         setup = "from apps.analyzer.panel import Session; s=Session(); v=s.load(1);"
         d.child(root,setup+"v.update(domain='power',country='IT',skills='SiC');s.save(v)")
+        version = json.loads((slot/"dashboard.json").read_bytes())["versions"]["-01"]
+        source = slot/f"intelligence-01-{version}.json"
         db.write_bytes(raw+b"x")
         d.child(root,setup+"s.generate(v)",1)
         self.assertFalse(source.exists())
@@ -234,7 +235,10 @@ else: raise AssertionError
         html = target.read_bytes()
         self.assertIn(b"Showing 1 of 2",html)
         canonical = source.read_bytes()
-        d.child(root,setup+"s.generate(v)",1)
+        d.child(root,setup+"s.generate(v)")
+        second = output/"dashboard-000002.html"
+        self.assertEqual(second.read_bytes(),html)
+        second.unlink()
         self.assertEqual(target.read_bytes(),html)
         target.unlink()
         source.write_bytes(canonical+b"x")
@@ -245,3 +249,8 @@ else: raise AssertionError
             d.child(root,gui.replace("--panel-demo",flag))
         self.assertEqual(source.read_bytes(),canonical)
         self.assertEqual(target.read_bytes(),html)
+        d.child(root,setup+"v.update(skills='GaN',country='DE');s.save(v);s.generate(v)")
+        self.assertEqual(len(list(slot.glob("intelligence-01-*.json"))),2)
+        self.assertEqual(source.read_bytes(),canonical)
+        self.assertEqual(target.read_bytes(),html)
+        self.assertNotEqual((output/"dashboard-000002.html").read_bytes(),html)

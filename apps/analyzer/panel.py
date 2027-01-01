@@ -11,10 +11,10 @@ from apps.transfer.contracts import encode, require
 from .dashboard import output_directory, configuration, validate_settings, versioned_profile
 from .gaps import candidate
 from .ranking import Matcher
-from .rank_demo import main as analyze, ranking_fields
+from .rank_demo import main as analyze, ranking_fields, report_path
 
 PROFILE_LISTS = ("skills", "missing_skills", "qualifications", "languages", "authorized", "denied")
-LISTS = ("country", "region", "industry", "role", "experience", "publication", "authorization",
+LISTS = ("city", "prefer", "country", "region", "industry", "role", "experience", "publication", "authorization",
          "work_authorization", "sponsorship", "compensation")
 NUMBERS = ("min_score", "min_coverage", "max_days")
 SORTS = ("score", "coverage", "published", "country", "region", "title", "company")
@@ -223,20 +223,20 @@ class Session:
 
     def generate(self, values):
         profile, options = self.prepare(values)
-        suffix, opts, _, current, raw = self.state()
+        suffix, opts, versions, current, raw = self.state()
         if raw != self.manifest:
             raise Invalid(RECOVERY)
         if suffix != slot_name(self.slot) or current is None or encode(current) != profile or encode(opts) != options:
             raise Invalid("Save the selected profile and filters first.")
-        target = self.base/f"intelligence{slot_name(self.slot)}.json"
+        target = report_path(self.base,suffix,versions)
         try:
             output_directory()
         except (ValueError,OSError):
-            raise Invalid("Use the designated empty private analyzer-data folder. Archive any previous HTML first.") from None
+            raise Invalid("Use the designated private analyzer-data folder.") from None
         try:
             if not checked(target).exists():
                 analyze(integrated=True,quiet=True)
-            analyze(integrated=True,dashboard=True,quiet=True)
+            return analyze(integrated=True,dashboard=True,quiet=True)
         except SystemExit:
             raise Invalid("Export refused. Check the approved snapshot, profile and output permissions. Archive stale intelligence reports.") from None
 
@@ -328,11 +328,12 @@ def main():
         ("authorized","Authorized countries"),("denied","Denied countries"),
         ("currency","Currency (3 letters)"),("annual","Annual target")])
     ttk.Label(first,textvariable=hint,wraplength=750).grid(row=7,columnspan=4,sticky="w",pady=10)
-    second = page("Opportunity filters","Only the opportunity list changes. Use comma-separated labels. Leave fields blank for all. Publication age requires both date and days.",[
+    second = page("Opportunity filters","Only the opportunity list changes. Use comma-separated labels. Leave fields blank for all. Preference example: city:milano, region:lombardy, country:it.",[
         ("country","Country codes"),("region","Regions"),("industry","Industries"),("role","Roles"),
         ("experience","Experience level"),("publication","Publication date"),
         ("as_of","As of (YYYY-MM-DD)"),("max_days","Maximum age (days)"),
-        ("min_score","Minimum score"),("min_coverage","Min. coverage (%)")])
+        ("min_score","Minimum score"),("min_coverage","Min. coverage (%)"),
+        ("city","Cities"),("prefer","Prefer places")])
     help_text = tk.StringVar()
     ttk.Label(second,textvariable=help_text,wraplength=750).grid(row=7,columnspan=4,sticky="w",pady=10)
     page("Evidence & order","These filters describe evidence in historical imports. Missing evidence does not establish eligibility. Unknown values sort last.",[
@@ -372,8 +373,8 @@ def main():
             else:
                 status.set("Validating snapshot and generating the dashboard…")
                 root.update_idletasks()
-                session.generate(values)
-                status.set(f"Slot {slot} · Saved analyzer-data/dashboard.html. Open manually in an offline viewer.")
+                name = session.generate(values)
+                status.set(f"Slot {slot} · Saved analyzer-data/{name}. Open manually in an offline viewer.")
         except Invalid as exc:
             status.set(str(exc))
         except (ValueError,TypeError,AttributeError,KeyError,RecursionError,OSError,tk.TclError):

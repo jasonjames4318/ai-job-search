@@ -400,10 +400,13 @@ labels block aggregation. Missing labels remain unspecified. No conversions.
 
 The pinned vacancy stays intact. The report retains the original salary
 and description under the vacancy reference, with review reasons. Before
-parsing, each complete field must fit both limits of 16 nonempty line or
+parsing, remove only complete recognized non-pay sentences (such as
+language conditions and duties with a closed vocabulary). Keep all unknown
+prose, detached qualifiers and competing claims. The structured offer and
+remaining description must each fit both limits of 16 nonempty line or
 bullet fragments and 256 normalized characters. Whitespace-only fragments
 do not count. Exceeding either limit makes the offer ambiguous, even for
-long unrelated prose. No shortened window is retried. The report can
+long unrecognized prose. No shortened window is retried. The report can
 therefore contain the full untrusted description. Keep it offline.
 
 Points and ranges require a matching complete descriptive offer. Neither
@@ -481,14 +484,18 @@ Open dashboard.html (0600) only in an approved offline viewer. This file
 contains private results even when sections are collapsed. It has no scripts
 or remote assets. Local fragment links, disclosure controls and operating
 system color preference work without a server. Scores are grouped for
-display only. Locations use country codes. The schema contains no candidate
-name, vacancy city or current verification guarantee.
+display only. The list shows country, explicit region and city where supported,
+raw advertised pay and inert source/application references. The schema
+contains no candidate name or current verification guarantee.
 
 Export rejects linked path components and repository, Git metadata and
 runtime markers in ancestors, including bare repository markers. An empty
 read-only-mode directory mounted over .git is treated as a sandbox mask.
-Ambiguous markers can reject legitimate layouts. The fixed filename is
-created exclusively relative to the verified open directory descriptor.
+Ambiguous markers can reject legitimate layouts. Only owned 0600 regular single-link dashboard versions are allowed.
+A private staging file is flushed and linked exclusively under the verified
+directory descriptor. An interrupted export may leave a pending file or
+extra link. Stop and review those privately before retrying. Never overwrite
+an earlier report. The filesystem must support hard links and directory sync.
 These application checks cannot establish filesystem isolation or detect
 every bind alias, hidden repository or privileged mount substitution.
 Independently enforce read-only code, dedicated private storage, protected
@@ -536,9 +543,9 @@ not an access boundary between users. Protect the whole private slot.
 1. Run --intelligence-demo as above. This creates intelligence-01.json
    exclusively. Optional gap_filters-01.json sets the analytical population
    as in R3.2. Unnumbered files are ignored in numbered mode.
-2. Run --dashboard-demo from the fixed empty analyzer-data directory.
-   Each export rechecks the canonical report. Archive the previous HTML
-   privately outside the installation before another export. There is no
+2. Run --dashboard-demo from the fixed analyzer-data directory.
+   Each export rechecks the canonical report and creates dashboard.html,
+   then dashboard-000002.html and subsequent versions. There is no
    automatic cleanup or overwrite.
 3. Edit list filters or sorting and repeat step 2. Change the profile,
    snapshot or analytical settings only with a fresh matching report.
@@ -550,6 +557,11 @@ overview's top result, describe the full selected analytical sample.
 A filter is not a privacy redaction. Matching is case-normalized, OR within
 each nonempty list and AND across fields. Omit filters for all results.
 
+- city matches explicit "city: Milano" or "Milano, region: Lombardy"
+  locality notation. Use the original spelling, without geocoding.
+  Optional prefer is an ordered list such as ["city:milano","region:lombardy",
+  "country:it"]. First match takes priority over normal list sorting.
+  Missing sort values stay last. Scores, eligibility and samples do not change.
 - country, region, industry, role and experience accept lists. Use the
   configured country codes, explicit region labels, domain industries and
   titles, and entry, early, experienced or unknown. Region is not inferred.
@@ -583,7 +595,7 @@ Use the sealed Linux Analyzer with an approved synthetic Importer snapshot,
 the R3.1 protected pin and the R4.1 private output directory. The shipped
 null pin prevents generation. The panel cannot set a pin or choose a path.
 Only an independently confined, private local display is suitable. From the
-empty analyzer-data directory under the same restricted supervisor, run
+private analyzer-data directory under the same restricted supervisor, run
 
     /opt/python/bin/python3 -I -S -B /opt/roles/analyzer/launch.py --panel-demo
 
@@ -599,12 +611,13 @@ empty analyzer-data directory under the same restricted supervisor, run
 3. Save profile & filters, then Generate dashboard. The active dashboard.json
    is shared across slots. Changing slots starts with empty list filters
    unless that slot is active. Profiles are versioned by slot. Canonical
-   reports keep their numbered filenames. Slots assume one trusted operator.
-4. Open dashboard.html manually in the approved offline viewer. Before a
-   repeat export, archive the prior HTML privately outside the output folder.
-   A changed profile can invalidate intelligence-NN.json. Archive the stale
-   report separately before generating again. The panel never deletes or
-   replaces an existing report. It creates a missing report through R3.4
+   reports include the validated profile revision in the filename
+   (intelligence-NN-DIGEST.json). Slots assume one trusted operator.
+4. Open the reported HTML version manually in the approved offline viewer.
+   Saving profile edits selects a separate canonical report. List-only changes
+   reuse the same verified report. Archive stale JSON privately when upgrading
+   report format, changing analytical filters or replacing a snapshot.
+   The panel never deletes or replaces an existing report. It creates a missing report through R3.4
    and verifies the canonical bytes again through R4.1.
 
 Use 0700 private directories and 0600 input files under the restricted
@@ -657,3 +670,19 @@ A local DISPLAY string does not prove isolation. Tk is an interpreter.
 Removing send and exec after initialization is defense in depth only.
 Verify native initialization, actual window behavior, permissions and
 confinement on the intended guest. Do not relax the headless policies.
+
+### V1.0 experience screening
+
+Use the Collector status and experience excerpt with the original description.
+A supported in-range threshold passes the experience screen. A supported
+mandatory minimum above the configured limit excludes the vacancy. Review
+unclear, conditional, negated, preference-only, conflicting or borderline
+evidence in jobs.json before relying on it. These cases do not transfer.
+An explicit junior title with no duration evidence remains an entry-level
+screening signal, with years unknown. It never resolves disputed durations.
+
+Only supported year expressions supply numeric experience. Other duration
+markers can separate a contract or training clause from an independent
+requirement. They are never converted to years. Complex alternatives,
+abbreviated lists, mixed units and unfamiliar wording can require manual
+review. Retain the original offline fixtures for inspection.

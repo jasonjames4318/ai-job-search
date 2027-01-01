@@ -1,6 +1,6 @@
 import hashlib
 from urllib.parse import urlsplit
-from .experience import classify
+from .experience import classify, interpretation
 import re
 from datetime import datetime
 from html import unescape
@@ -69,6 +69,7 @@ def evaluate(j, cfg, countries, today):
     skills = [s for s in cfg['skills'] if re.search(r'(?<!\w)'+re.escape(s)+r's?\b',text,re.I)]
     sectors = [s for s,p in cfg['sectors'].items() if re.search(p,text,re.I)]
     row = dict(country=country, req=j.get('req') or None, min_years=lo, range_end=hi,
+               experience_kind=interpretation(status,quote,lo,hi),
                fingerprint=hashlib.sha256(' '.join(body.casefold().split()).encode()).hexdigest(),
                company=j['company'], title=title, location=j['location'],
                published=str(date) if date else None, deadline=str(expiry) if expiry else None,

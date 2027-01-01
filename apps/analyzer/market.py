@@ -85,7 +85,7 @@ def presentation(text):
 
 
 def limits(raw, description):
-    # Check both complete inputs before recognizing even one amount. Never
+    # Check the whole retained context before recognizing one amount. Never
     # shorten a window and retry on the unqualified suffix.
     reasons = []
     for field, value in (("structured", raw or ""), ("description", description)):
@@ -96,8 +96,41 @@ def limits(raw, description):
     return reasons
 
 
-def descriptive_claims(description, unrelated):
-    for sentence in re.split(r"[;!]|\.(?=\s|$)", description):
+# Only discard complete, independently identifiable non-pay sentences.
+# Unknown prose stays in scope, even when it contains no currency or digits.
+SENTENCE = re.compile(r"[;!]|\.(?=\s|$)")
+CONTEXT_ONLY = re.compile(
+    r"requires [0-9]{1,2} years? of experience|no nationality restrictions|"
+    r"(?:training|mentoring) provided by (?:the |our )?(?:engineering |technical )?team")
+# A closed vocabulary prevents a duty ending in a detached pay condition
+# from being discarded just because it starts with a work verb.
+DUTY_WORDS = frozenset((
+    "design develop test validate verify review document build maintain implement measure "
+    "and for of the on during in with a an at our electronic electrical mechanical software "
+    "power converters inverter inverters industrial drives switching losses dc/dc prototypes "
+    "renewable energy laboratory results semiconductor fixtures thermal margins load cycles "
+    "gate driver boards traction isolation bench hardware testing systems engineering "
+    "circuits control embedded components products equipment data tools reports technical "
+    "documentation production quality processes team support").split())
+
+
+def pay_context(description):
+    retained = []
+    for sentence in SENTENCE.split(description):
+        line = presentation(sentence)
+        if not line or CONTEXT_ONLY.fullmatch(line) or any(
+                re.fullmatch(pattern, line) for pattern in TERMS.values()):
+            continue
+        words = line.split()
+        if (len(words) >= 3 and words[0] in ("design","develop","test","build","maintain","verify")
+                and DUTY_WORDS.issuperset(words)):
+            continue
+        retained.append(sentence)
+    return retained
+
+
+def descriptive_claims(sentences, unrelated):
+    for sentence in sentences:
         text = presentation(sentence)
         if not text:
             continue
@@ -116,13 +149,13 @@ def descriptive_claims(description, unrelated):
 def salary(job, unrelated=frozenset()):
     raw = job["salary"]
     description = job["description"]
-    reasons = limits(raw, description)
+    sentences = pay_context(description) if raw or CUE.search(norm(description)) else []
+    reasons = limits(raw, ". ".join(sentences))
     if reasons:
         return dict(classification="ambiguous", structured=raw, description=description,
                     excerpts=[], signals=[], included_in_statistics=False,
                     manual_review=reasons), None
-    observations = (list(descriptive_claims(description, unrelated))
-                    if raw or CUE.search(norm(description)) else [])
+    observations = list(descriptive_claims(sentences, unrelated))
     excerpts = [part for part, _ in observations]
     claims = ([statement_pay(presentation(raw))] if raw else []) + [claim for _, claim in observations]
     kinds = {kind for kind, _ in claims}
@@ -257,8 +290,17 @@ def summarize(config, geography, jobs, filters):
         location = norm(job["location"])
         regions = re.findall(r"(?:^|[,;] *)region: *([^,;]+)",location)
         months = observed[job["listing"]]
+        # Only an explicit city field or the supported "City, region: X"
+        # fixture convention identifies a city. Preserve the full source string.
+        city = re.fullmatch(r"(?:city: *)?([^,;:]+)(?:[,;] *region: *[^,;:]+)",job["location"].strip(),re.I)
+        if not city:
+            city = re.fullmatch(r"city: *([^,;:]+)",job["location"].strip(),re.I)
+        label = city[1].strip() if city else ""
+        if not re.fullmatch(r"[^\W\d_]+(?:[ .’'-]+[^\W\d_]+)*",label):
+            label = ""
         interpretation, pay = salary(job, unrelated)
-        row = dict(ref=job["source"]+"/"+job["req"], country=[job["country"]],
+        row = dict(city=label if label and norm(label) not in ("unknown","remote","hybrid","unspecified","not disclosed","multiple locations") else None,
+                   location=job["location"], application=job.get("application"), ref=job["source"]+"/"+job["req"], country=[job["country"]],
                    region=regions if len(regions)==1 else [], employer=[norm(job["company"])],
                    published=[job["published"][:7]] if job["published"] else [],
                    collected=sorted(months) if len(months)==1 else [],
@@ -292,7 +334,8 @@ def summarize(config, geography, jobs, filters):
         entry["compensation"] = pay_summary([r for r in rows if skill in r["skill"]])
     return dict(schema="synthetic.market.v1", filters=filters, accepted=len(jobs),
                 duplicate_rows=len(jobs)-len(listings), conflicting_listings=sum(j is None for j,_ in listings.values()),
-                evidence={r["ref"]:{"listing":r["listing"],"retrieved":r["retrieved"],"salary":r["interpretation"]["structured"],"compensation":r["interpretation"],"current_verification":"unknown"} for r in rows},
+                evidence={r["ref"]:{"listing":r["listing"],"application":r["application"],
+                         "location":r["location"],"city":r["city"],"region":next(iter(r["region"]),None),"retrieved":r["retrieved"],"salary":r["interpretation"]["structured"],"compensation":r["interpretation"],"current_verification":"unknown"} for r in rows},
                 sample_size=len(rows), dimensions=dims, compensation=pay_summary(rows), skills=skills,
                 publication_month=distribution(rows,"published"), collection_month=distribution(rows,"collected"),
                 limitations=["Historical imported sample only. Current verification and availability unknown.",

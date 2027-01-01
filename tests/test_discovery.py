@@ -50,6 +50,119 @@ from tools.discovery.report import plain
 
 
 class Evidence(unittest.TestCase):
+    def test_context_at_screening_boundary(self):
+        for phrase,kind,minimum in [
+            ("Requires 2 years","minimum",2), ("Exactly 2 years","exact",2),
+            ("2 years preferred","preferred",None), ("Does not require 2 years","negated",None),
+            ("Requires 2 years of warranty","ambiguous",None),
+            ("Requires 2 years or 5 years depending on qualification","conditional",None),
+            ("The warranty requires 2 years","ambiguous",None),
+            ("For the service agreement, requires 5 years","ambiguous",None),
+            ("Requires 5 years, preferably","ambiguous",None),
+            ("The warranty requires 5 years","ambiguous",None),
+            ("Minimum 5 years of product warranty","ambiguous",None),
+            ("Requires 2 years. Requires 5 years","ambiguous",None),
+            ("If applying without a degree, the role requires 5 years","conditional",None),
+            ("At most 3 years of experience","maximum",0),
+            ("Requires 2 years of experience. 5 years preferred","minimum",2),
+            ("Requires 2 years of experience and the contract lasts 6 years","minimum",2),
+            ("The project lasts 5 years, candidates must have 2 years of experience","minimum",2),
+            ("5 years of experience not required","negated",None)]:
+            with self.subTest(phrase=phrase):
+                row = Discovery().screen(requirement=phrase+".")
+                self.assertEqual((row["experience_kind"],row["min_years"]),(kind,minimum))
+        self.assertEqual(Discovery().screen(requirement="Requires 5 years of experience."),
+                         "experience above limit")
+
+    def test_unrelated_duration_invariance(self):
+        for unrelated in ("The warranty requires 5 years","Minimum 7 years of product warranty",
+                          "Employment contract duration is 6 years","Our company is 20 years old",
+                          "The project requires 5 years","Training lasts exactly 6 years",
+                          "The review cycle requires 9 years","We have 30 years of experience"):
+            for genuine in ("Requires 2 years","2 years preferred","Exactly 2 years",
+                            "Requires 5 years of experience","1–3 years of experience",
+                            "2 anni di esperienza","mindestens 5 Jahre Berufserfahrung",
+                            "2 ans d’expérience"):
+                expected = classify("Engineer",genuine,3)
+                for sep in (". ","; "," and "):
+                    for left,right in ((genuine,unrelated),(unrelated,genuine)):
+                        text = left+sep+right
+                        # After a different subject these three abbreviated
+                        # fragments no longer establish an experience subject.
+                        if (left == unrelated and sep != ". " and genuine in
+                                ("Requires 2 years","2 years preferred","Exactly 2 years")):
+                            self.assertEqual(classify("Engineer",text,3)[:3],
+                                             ("experience unclear",None,None),text)
+                        else:
+                            self.assertEqual(classify("Engineer",text,3),expected,text)
+
+    def test_independent_thresholds(self):
+        for other in ("a 2-year contract", "a 12-month contract",
+                      "the contract lasts 1 year", "the contract lasts 12 months",
+                      "a six-month project", "training lasts 8 weeks"):
+            for n in (2,5):
+                claim = f"Requires {n} years of experience"
+                for text in (claim, claim+" and "+other, other+" and "+claim):
+                    with self.subTest(text=text):
+                        status,lo,hi,quote = classify("Junior Engineer",text,3)
+                        self.assertEqual((lo,hi,quote),(n,n,claim))
+                        result = Discovery().screen(requirement=text+".")
+                        self.assertEqual(result if isinstance(result,str) else result["status"],status)
+                        self.assertEqual(status,"experience above limit" if n>3 else "check fit")
+
+    def test_title_cannot_resolve_uncertainty(self):
+        for text in ("Requires 2 years. Requires 5 years.",
+                     "Requires 5 years of experience if applying without a degree",
+                     "Requires 18 months of experience", "A 5-year contract",
+                     "Requires 2 years of experience or 60 months of experience",
+                     "Product warranty: 2 years standard, 5 years required"):
+            status,lo,hi,quote = classify("Junior Engineer",text,3)
+            self.assertNotIn(status,("check fit","experience above limit"))
+            self.assertIsNone(lo)
+            self.assertTrue(quote and quote in text)
+
+    def test_coordinated_screening(self):
+        for suffix in ("", " and the contract lasts 1 or 2 years",
+                       " and training lasts 2 years if needed"):
+            self.assertEqual(Discovery().screen(requirement="Requires 5 years of experience"+suffix+"."),
+                             "experience above limit")
+        for text in ("Product warranty: 2 years standard, 5 years required",
+                     "Product warranty: 2 years included, 5 years preferred",
+                     "Support: 2 years included; 5 years required",
+                     "Maintenance lasts 2 years and requires 5 years",
+                     "Service period: 1 year, 2 years preferred, 5 years mandatory"):
+            row = Discovery().screen(requirement=text+".")
+            self.assertEqual((row["status"],row["min_years"]),("experience unclear",None),text)
+
+    def test_qualifier_scope_invariance(self):
+        for unrelated in ("the contract lasts 1 or 2 years","training lasts 2 years if needed",
+                          "support: 2 years standard, 5 years required",
+                          "term: 2 years included; 5 years preferred",
+                          "the project lasts 3 years unless extended",
+                          "up to 2 years of training if needed",
+                          "service: 2 years included and 5 years not required",
+                          "durata progetto: 2 anni, 5 anni richiesti"):
+            for genuine in ("Requires 5 years of experience","2 years of experience preferred",
+                            "Requires 2 years of experience, 5 years preferred",
+                            "2 years of experience not required","2 anni di esperienza",
+                            "mindestens 5 Jahre Berufserfahrung","2 ans d’expérience"):
+                expected = classify("Engineer",genuine,3)
+                for sep in (". ","; ",", "," and ",", while "," und "," e "," et "):
+                    for left,right in ((genuine,unrelated),(unrelated,genuine)):
+                        text = left+sep+right
+                        self.assertEqual(classify("Engineer",text,3),expected,text)
+
+    def test_threshold_interpretation(self):
+        from tools.discovery.experience import interpretation
+        for text,kind in [("Requires 2 years.","minimum"),("Exactly 2 years","exact"),
+                          ("Requires 1–3 years","range"),("2 years preferred","preferred"),
+                          ("Requires 2 years. Requires 4 years.","ambiguous"),
+                          ("Does not require 2 years","negated"),
+                          ("Requires 2 years of warranty","ambiguous")]:
+            status,lo,hi,quote = classify("Engineer",text,3)
+            self.assertEqual(interpretation(status,quote,lo,hi),kind,text)
+        self.assertEqual(classify("Junior Engineer","Requires 7 years.",3)[0],"experience above limit")
+
     def test_requirements(self):
         for text, expected in [
             ('esperienza2 anni', ('check fit', 2, 2)),

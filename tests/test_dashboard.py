@@ -121,7 +121,8 @@ class Dashboard(TestCase):
         d.child(root,code)
         self.assertEqual(target.read_bytes(),render(expected))
         self.assertEqual(target.stat().st_mode & 0o777,0o600)
-        d.child(root,code,1)
+        d.child(root,code)
+        self.assertEqual((output/"dashboard-000002.html").read_bytes(),render(expected))
 
 
 class OutputBoundary(TestCase):
@@ -216,6 +217,20 @@ class OutputBoundary(TestCase):
         self.export(self.out)
         self.assertEqual(target.stat().st_mode & 0o777,0o600)
         self.assertEqual(target.read_bytes(),render(self.data))
+        self.export(self.out)
+        self.assertEqual((self.out/"dashboard-000002.html").read_bytes(),target.read_bytes())
+        self.assertEqual(target.read_bytes(),render(self.data))
+
+    def test_interrupted_version_preserves_original(self):
+        self.export(self.out)
+        target = self.out/"dashboard.html"
+        previous = target.read_bytes()
+        for boundary in ("fsync","link"):
+            with patch("apps.analyzer.dashboard.os."+boundary,side_effect=OSError):
+                with self.assertRaises(OSError):
+                    self.export(self.out)
+            self.assertEqual(list(self.out.iterdir()),[target])
+            self.assertEqual(target.read_bytes(),previous)
+        target.chmod(0o644)
         with self.assertRaises(ValueError):
             self.export(self.out)
-        self.assertEqual(target.read_bytes(),render(self.data))
