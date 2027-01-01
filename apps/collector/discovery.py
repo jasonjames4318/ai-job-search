@@ -97,7 +97,7 @@ VN VU WF WS YE YT ZA ZM ZW
 """.split())
 
 
-def acceptance(raw, today):
+def acceptance(raw, today, *, normalizations=None):
     """Single manual sample. Bind each decision to its exact UTF-8 input line."""
     require(MODE in ("fixture","public") and 0 < len(raw) <= LIMIT)
     cfg, countries = settings(dict(countries=["IT","CH","DE","NL","AT"]))
@@ -116,6 +116,17 @@ def acceptance(raw, today):
             proof = sha256(line).hexdigest()
             item = dict.fromkeys(OPTIONAL) | entry | dict(input_sha256=proof)
             if MODE == "public":
+                original = entry["description"]
+                require(type(original) is str and len(original.encode()) <= 16384)
+                if "\u00ad" in original:
+                    require(type(normalizations) is list)
+                    positions = [i for i,c in enumerate(original,1) if c == "\u00ad"]
+                    item["description"] = original.replace("\u00ad","")
+                    normalizations.append(dict(
+                        line=number, input_sha256=proof, removed="U+00AD",
+                        count=len(positions), positions_1_based=positions,
+                        original_description_sha256=sha256(original.encode()).hexdigest(),
+                        normalized_description_sha256=sha256(item["description"].encode()).hexdigest()))
                 validate_fields(item)
                 require(item["country"] in INTAKE_CODES)
             else:
@@ -124,7 +135,7 @@ def acceptance(raw, today):
             require(all(len(item[k].encode()) <= 512 for k in ("title","company","location")))
             require(utc(item["retrieved"]).date() <= today)
             if item["salary"]:
-                require(item["salary"] in item["description"])
+                require(item["salary"] in entry["description"] and item["salary"] in item["description"])
         except (ValueError,TypeError,KeyError,OverflowError):
             raise ValueError(f"line {number}: invalid schema, host, employer, country, date or evidence") from None
         key = item["source"],item["req"]

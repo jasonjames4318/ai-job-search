@@ -42,12 +42,13 @@ TASKS = {
 from apps.collector.discovery import acceptance
 from datetime import date
 try:
-    payload, ledger = acceptance(raw,date.fromisoformat(sys.argv[3]))
+    changes = []
+    payload, ledger = acceptance(raw,date.fromisoformat(sys.argv[3]),normalizations=changes)
 except (ValueError,TypeError,KeyError) as exc:
     if str(exc).startswith("line ") and str(exc).endswith("or evidence"):
         print(str(exc),file=sys.stderr)
     raise SystemExit(2)
-sys.stdout.buffer.write(encode(ledger)+b'\\n'+payload)
+sys.stdout.buffer.write(encode([ledger,changes])+b'\\n'+payload)
 """,
     "validator": """
 from apps.gateway.validator import normalize
@@ -158,9 +159,11 @@ def run(mode, day):
         return proc.stdout
 
     raw, payload = role("collector",data,day).split(b"\n",1)
-    ledger = json.loads(raw)
+    ledger, changes = json.loads(raw)
     check(len(ledger)==len(data.splitlines()),"Incomplete comparison.")
     write(base/"ads.jsonl",data)
+    if changes:
+        write(base/"normalization.json",json.dumps(changes,sort_keys=True).encode())
     if payload:
         check(role("validator",payload)==payload,"Validator bytes differ.")
         write(base/"validated.json",payload)

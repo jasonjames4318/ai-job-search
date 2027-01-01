@@ -122,3 +122,9 @@ immutable media, protected approval authority or rollback protection.
 Temporary runs retain files until disposal. Existing dependency review,
 host isolation, signing custody, encrypted storage and production gates
 remain open. No key or receipt here confers production authority.
+
+Public intake retains the exact ads.jsonl bytes and hashes. Only the processing
+copy of a public description may omit U+00AD. Salary excerpts must occur verbatim
+in both versions. For changed lines, private normalization.json records the input
+line hash, removal count, original one-based Unicode code point positions and
+both UTF-8 description SHA-256 hashes. Other control checks remain in force.

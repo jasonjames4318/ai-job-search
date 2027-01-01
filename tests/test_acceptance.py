@@ -135,6 +135,20 @@ class Acceptance(TestCase):
         self.assertEqual(set(runtime_dist.contents("validator",mode="fixture")),
                          set(runtime_dist.ROLES["validator"]))
 
+    def test_description_audit(self):
+        original = "é\u00adA\u00ad " + SAMPLE["description"]
+        self.execute([fixture(90,description=original)],success=False)
+        row = fixture(90,mode="public",source="Hitachi",company="HITACHI VANTARA LLC",
+                      country="US",listing="https://careers.hitachi.com/synthetic/90",
+                      application=None,description=original)
+        base = self.execute([row],mode="public")
+        raw = json.dumps(row).encode()
+        self.assertEqual((base/"ads.jsonl").read_bytes(),raw+b"\n")
+        self.assertEqual(json.loads((base/"normalization.json").read_bytes()),[dict(
+            line=1,input_sha256=sha256(raw).hexdigest(),removed="U+00AD",count=2,
+            positions_1_based=[2,4],original_description_sha256=sha256(original.encode()).hexdigest(),
+            normalized_description_sha256=sha256(("éA "+SAMPLE["description"]).encode()).hexdigest())])
+
     def test_public_identity_and_country(self):
         # Synthetic observations only. Stop at the unsigned Collector boundary.
         d = test_runtime_dist.Distributions()
@@ -152,6 +166,7 @@ class Acceptance(TestCase):
         old = hitachi(83,"DE") | {"company":"Hitachi Global"}
         excluded = self.execute([us],mode="public")
         self.assertFalse((excluded/"media").exists())
+        self.assertFalse((excluded/"normalization.json").exists())
         self.assertEqual((excluded/"ads.jsonl").read_bytes(),json.dumps(us).encode()+b"\n")
         with (excluded/"comparison.csv").open() as stream:
             entry, = csv.DictReader(stream)
@@ -176,6 +191,19 @@ assert run(encode(dict(us,application=None,published=None)))[1][0][2:] == ledger
 rows = records(payload)
 assert [(j["company"],j["country"]) for j in rows] == [(it["company"],"IT"),(old["company"],"DE")]
 assert run(raw.split(b'\\n',1)[1])[0] == payload
+shy = chr(173)
+changed = dict(it,description=it["description"]+shy)
+audit = []
+processed, _ = acceptance(encode(changed),date(2026,3,30),normalizations=audit)
+assert records(processed)[0] == dict(rows[0],input_sha256=sha256(encode(changed)).hexdigest())
+for bad in ([dict(changed,description=changed["description"]+chr(c)) for c in
+             (0x202e,0x2066,0x2067,0x2068,0x2069,0x200b)] +
+            [dict(changed,**{k:it[k]+shy}) for k in ("company","req","listing","country","retrieved","salary")] +
+            [dict(changed,description="X"*16384+shy,salary=None),
+             dict(changed,description=it["description"].replace("EUR","EU"+shy+"R"))]):
+    try: acceptance(encode(bad),date(2026,3,30),normalizations=[])
+    except ValueError: pass
+    else: raise AssertionError("invalid normalization accepted")
 for bad in [dict(us,country=c) for c in ("ZZ","XX","us","USA","UK"," US")] + [
     dict(us,company="Hitachi Vantara LLC"),dict(us,company="HITACHI VANTARA LLC "),
     dict(us,company="Unapproved"),dict(us,listing="https://careers.hitachi.com.invalid/test"),
