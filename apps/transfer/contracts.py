@@ -15,7 +15,7 @@ POLICIES = {
     "demo": {"Demo": ("careers.example.invalid", "Synthetic Workshop")},
     "fixture": {"Fixture": ("fixture.example.invalid", "Synthetic Workshop")},
     "public": {"Danfoss": ("jobs.danfoss.com", "Danfoss"),
-               "AVL": ("jobs.avl.com", "AVL"),
+               "AVL": ("jobs.avl.com", "AVL", "AVL Software and Functions GmbH"),
                "ZF": ("jobs.zf.com", "ZF"),
                "Hitachi": ("careers.hitachi.com", "Hitachi Global", "HITACHI VANTARA LLC"),
                "Schaeffler": ("jobs.schaeffler.com", "Schaeffler")},
